@@ -1,0 +1,23 @@
+@* RF-009: indica que la contraseña la restablece la Administradora del sistema (no se envían correos). *@
+@{
+    ViewData["Title"] = "¿Olvidó su contraseña?";
+}
+
+<h1 class="titulo-pagina">¿Olvidó su contraseña?</h1>
+
+<div class="tarjeta-centrada tarjeta-ancha">
+    <div class="caja-aviso">
+        <h2 class="h6 fw-bold mb-3">Restablecimiento de contraseña</h2>
+        <p class="mb-1">Por seguridad, el sistema no envía contraseñas por correo.</p>
+        <p>
+            Para restablecer su contraseña, comuníquese con la
+            Administradora del sistema (Encargada del Programa).
+        </p>
+        <p class="mb-0">
+            Ella le asignará una contraseña temporal. Al ingresar con
+            esa contraseña, el sistema le pedirá definir una nueva.
+        </p>
+    </div>
+
+    <a asp-action="Login" class="btn btn-primary mt-4">Volver al inicio de sesión</a>
+</div>

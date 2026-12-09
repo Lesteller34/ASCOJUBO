@@ -1,0 +1,26 @@
+@* Control de paginación reutilizable; conserva los filtros de la lista al cambiar de página. *@
+@model PaginacionViewModel
+@if (Model.TotalPaginas > 1)
+{
+    <nav aria-label="Paginación">
+        <ul class="pagination pagination-sm">
+            @{
+                var desde = Math.Max(1, Model.NumeroPagina - 2);
+                var hasta = Math.Min(Model.TotalPaginas, Model.NumeroPagina + 2);
+            }
+            <li class="page-item @(Model.NumeroPagina == 1 ? "disabled" : "")">
+                <a class="page-link" asp-all-route-data="Model.Ruta" asp-route-pagina="@(Model.NumeroPagina - 1)">Anterior</a>
+            </li>
+            @for (var p = desde; p <= hasta; p++)
+            {
+                <li class="page-item @(p == Model.NumeroPagina ? "active" : "")">
+                    <a class="page-link" asp-all-route-data="Model.Ruta" asp-route-pagina="@p">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.NumeroPagina == Model.TotalPaginas ? "disabled" : "")">
+                <a class="page-link" asp-all-route-data="Model.Ruta" asp-route-pagina="@(Model.NumeroPagina + 1)">Siguiente</a>
+            </li>
+        </ul>
+    </nav>
+}
+<p class="small text-muted">@Model.Total registro(s).</p>

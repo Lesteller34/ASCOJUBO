@@ -1,0 +1,80 @@
+@* Lista de períodos lectivos con acciones según permisos. *@
+@model PeriodosIndexViewModel
+@{
+    ViewData["Title"] = "Períodos";
+    ViewData["SeccionCursos"] = "Periodos";
+}
+
+<partial name="_MenuCursos" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">Períodos lectivos</h2>
+    @if (Model.PuedeCrear)
+    {
+        <a asp-action="Crear" class="btn btn-primary btn-sm">+ Nuevo período</a>
+    }
+</div>
+
+<div class="table-responsive">
+    @* Tabla de resultados. *@
+    <table class="table table-sm table-hover align-middle tabla-ascojubo">
+        <thead>
+            <tr>
+                <th>Período</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th class="text-center">Grupos</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Periodos.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-3">No hay períodos. Cree uno para poder abrir grupos.</td></tr>
+            }
+            @foreach (var p in Model.Periodos)
+            {
+                <tr>
+                    <td>@p.Nombre</td>
+                    <td>@p.FechaInicio.ToString("dd/MM/yyyy")</td>
+                    <td>@p.FechaFin.ToString("dd/MM/yyyy")</td>
+                    <td class="text-center">
+                        <a asp-controller="Grupos" asp-action="Index" asp-route-periodoId="@p.Id" asp-route-estado="todos">@p.CantidadGrupos</a>
+                    </td>
+                    <td>
+                        @if (p.Activo)
+                        {
+                            <span class="badge bg-success">Activo</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactivo</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        @if (Model.PuedeEditar)
+                        {
+                            <a asp-action="Editar" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm">Editar</a>
+                        }
+                        @if (p.Activo && Model.PuedeDesactivar)
+                        {
+                            @* Botón para desactivar (pide confirmación cuando aplica). *@
+                            <form asp-action="Desactivar" asp-route-id="@p.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
+                            </form>
+                        }
+                        @if (!p.Activo && Model.PuedeEditar)
+                        {
+                            @* Botón para volver a activar. *@
+                            <form asp-action="Activar" asp-route-id="@p.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Activar</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">Los períodos son comunes a las tres sedes. Un período inactivo no aparece para abrir grupos nuevos.</p>

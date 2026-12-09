@@ -1,0 +1,109 @@
+@* Planilla de notas del grupo: una fila por estudiante y una columna por materia. *@
+@model NotasViewModel
+@{
+    var p = Model.Planilla;
+    ViewData["Title"] = $"Notas — {p.Grupo}";
+    ViewData["SeccionCursos"] = "Grupos";
+    // Índice único para cada casilla: el formulario envía una lista Notas[0], Notas[1], …
+    var indice = 0;
+}
+
+<partial name="_MenuCursos" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">Notas del grupo @p.Grupo — @p.Curso</h2>
+    <a asp-action="Detalle" asp-route-id="@p.GrupoId" class="btn btn-outline-primary btn-sm">Volver al grupo</a>
+</div>
+<p class="small text-muted">
+    Nota de 0 a 100 (use punto para los decimales). Nota mínima de aprobación: <strong>@p.NotaMinima.ToString("0.##")</strong>.
+    Una casilla vacía significa «sin nota»: esa materia queda pendiente.
+    @if (!Model.PuedeEditar)
+    {
+        <br /><text>Esta planilla es solo de consulta.</text>
+    }
+</p>
+
+@if (p.Materias.Count == 0)
+{
+    <div class="alert alert-warning small">
+        El curso no tiene materias. Agréguelas en
+        <a asp-controller="Cursos" asp-action="Index">Cursos</a> → «Ver» para poder registrar notas.
+    </div>
+}
+else if (p.Filas.Count == 0)
+{
+    <div class="alert alert-info small">No hay estudiantes matriculados en este grupo.</div>
+}
+else
+{
+    <form asp-action="Notas" asp-route-id="@p.GrupoId" method="post">
+        <div class="table-responsive">
+            @* Tabla de resultados. *@
+            <table class="table table-sm align-middle tabla-ascojubo">
+                <thead>
+                    <tr>
+                        <th>Estudiante</th>
+                        @foreach (var materia in p.Materias)
+                        {
+                            <th class="text-center">@materia.Nombre</th>
+                        }
+                        <th class="text-center">Resultado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in p.Filas)
+                    {
+                        var retirada = fila.Estado == EstadoMatricula.Retirada;
+                        var aprobadas = p.Materias.Count(m => fila.Notas.TryGetValue(m.Id, out var n) && n >= p.NotaMinima);
+                        var aprobado = !retirada && aprobadas == p.Materias.Count;
+                        <tr class="@(retirada ? "text-muted" : "")">
+                            <td>
+                                @fila.NombreCompleto<br />
+                                <span class="small text-muted">@fila.Cedula @(retirada ? "· Retirada" : "")</span>
+                            </td>
+                            @foreach (var materia in p.Materias)
+                            {
+                                var tiene = fila.Notas.TryGetValue(materia.Id, out var nota);
+                                <td class="text-center" style="min-width: 90px">
+                                    @if (Model.PuedeEditar && !retirada)
+                                    {
+                                        @* Tres campos por casilla: matrícula, materia y nota *@
+                                        <input type="hidden" name="notas[@indice].MatriculaId" value="@fila.MatriculaId" />
+                                        <input type="hidden" name="notas[@indice].MateriaId" value="@materia.Id" />
+                                        <input type="number" name="notas[@indice].Nota" min="0" max="100" step="0.01"
+                                               value="@(tiene ? nota.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")"
+                                               class="form-control form-control-sm text-center @(tiene && nota < p.NotaMinima ? "border-danger" : "")"
+                                               aria-label="Nota de @fila.NombreCompleto en @materia.Nombre" />
+                                        indice++;
+                                    }
+                                    else
+                                    {
+                                        <span class="@(tiene && nota < p.NotaMinima ? "text-danger" : "")">@(tiene ? nota.ToString("0.##") : "—")</span>
+                                    }
+                                </td>
+                            }
+                            <td class="text-center">
+                                @if (retirada)
+                                {
+                                    <span class="badge bg-secondary">Retirada</span>
+                                }
+                                else if (aprobado)
+                                {
+                                    <span class="badge bg-success">Aprobado</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Pendiente (@aprobadas/@p.Materias.Count)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.PuedeEditar)
+        {
+            <button type="submit" class="btn btn-primary">Guardar notas</button>
+        }
+    </form>
+}

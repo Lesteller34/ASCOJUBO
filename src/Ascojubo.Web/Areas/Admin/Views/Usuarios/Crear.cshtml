@@ -1,0 +1,66 @@
+@* Formulario de usuario nuevo con rol, sedes y contraseña temporal (RF-003). *@
+@model UsuarioNuevoViewModel
+@{
+    ViewData["Title"] = "Nuevo usuario";
+    ViewData["SeccionAdmin"] = "Usuarios";
+}
+
+<partial name="_MenuAdmin" />
+
+<h2 class="h5 mb-3">Nuevo usuario</h2>
+
+<form asp-action="Crear" method="post" class="formulario-admin" style="max-width: 640px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="NombreCompleto" class="form-label small"></label>
+        <input asp-for="NombreCompleto" class="form-control" autofocus />
+        <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Correo" class="form-label small"></label>
+        <input asp-for="Correo" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Correo" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="RolId" class="form-label small"></label>
+        <select asp-for="RolId" asp-items="Model.Roles" class="form-select">
+            <option value="">Seleccione…</option>
+        </select>
+        <span asp-validation-for="RolId" class="text-danger small"></span>
+    </div>
+
+    <partial name="_SeleccionSedes" model="(Model.SedesDisponibles, Model.SedeIds, Model.RolesSedeUnica)" />
+
+    <div class="mb-3">
+        <label asp-for="ContrasenaTemporal" class="form-label small"></label>
+        <div class="input-group">
+            <input asp-for="ContrasenaTemporal" class="form-control" autocomplete="new-password" />
+            <button type="button" class="btn btn-outline-primary" data-generar-contrasena="#ContrasenaTemporal,#ConfirmarContrasena">Generar</button>
+        </div>
+        <span asp-validation-for="ContrasenaTemporal" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ConfirmarContrasena" class="form-label small"></label>
+        <input asp-for="ConfirmarContrasena" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmarContrasena" class="text-danger small"></span>
+    </div>
+
+    <p class="small text-muted">
+        La contraseña es temporal: sirve para un solo ingreso y el sistema obliga al usuario a definir una nueva
+        (al menos 8 caracteres, con letras y números).
+    </p>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar usuario</button>
+        <a asp-action="Index" class="btn btn-outline-primary">Cancelar</a>
+    </div>
+</form>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

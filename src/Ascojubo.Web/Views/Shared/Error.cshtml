@@ -1,0 +1,17 @@
+﻿@* Pantalla de error genérica (fuera del entorno de desarrollo). *@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<h1 class="titulo-pagina">Ocurrió un error</h1>
+
+<div class="caja-aviso">
+    <p>No se pudo completar la solicitud. Intente de nuevo; si el problema continúa, comuníquese con la Administradora del sistema.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="small mb-0">Código de referencia: <code>@Model.RequestId</code></p>
+    }
+</div>
+
+<a asp-area="" asp-controller="Panel" asp-action="Index" class="btn btn-primary mt-4">Volver al panel</a>

@@ -1,0 +1,129 @@
+@* Búsqueda por cédula, revisión del expediente y emisión del certificado (RF-007). *@
+@model SolicitarCertificadoViewModel
+@{
+    ViewData["Title"] = "Solicitar certificado";
+    ViewData["SeccionCert"] = "Solicitar";
+}
+
+<partial name="_MenuCertificaciones" />
+
+@* ---- Paso 1: buscar al estudiante por cédula ---- *@
+<form method="get" asp-action="Solicitar" class="row g-2 mb-3" style="max-width: 560px">
+    <div class="col-8">
+        <label for="cedula" class="form-label small">Cédula del estudiante</label>
+        <input id="cedula" name="cedula" value="@Model.Cedula" class="form-control" required autofocus />
+    </div>
+    <div class="col-4 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Buscar</button>
+    </div>
+</form>
+
+@if (Model.CertificadoEmitidoId is int emitido)
+{
+    @* Recién emitido: se ofrece la descarga inmediata *@
+    <div class="alert alert-success d-flex justify-content-between align-items-center">
+        <span>El certificado se emitió correctamente.</span>
+        <a asp-action="Descargar" asp-route-id="@emitido" class="btn btn-success btn-sm">Descargar PDF</a>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Cedula) && Model.Estudiante is null)
+{
+    <div class="alert alert-warning small">No se encontró ningún estudiante con esa cédula en las sedes que usted puede consultar.</div>
+}
+
+@if (Model.Estudiante is not null)
+{
+    var e = Model.Estudiante;
+    <div class="caja-aviso mb-3 small">
+        <strong>@e.NombreCompleto</strong> · Cédula @e.Cedula · Sede @e.Sede
+        @if (!e.Activo)
+        {
+            <span class="badge bg-secondary">Dado de baja</span>
+        }
+    </div>
+
+    @* ---- Paso 2: expediente de cada matrícula y solicitud ---- *@
+    if (Model.Expedientes.Count == 0)
+    {
+        <p class="text-muted">El estudiante no tiene matrículas en grupos que usted pueda consultar.</p>
+    }
+
+    foreach (var x in Model.Expedientes)
+    {
+        <div class="tarjeta-modulo mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <h2 class="h6 fw-bold mb-1">@x.CodigoCurso — @x.Curso</h2>
+                    <p class="small text-muted mb-2">Grupo @x.Grupo · @x.Sede · Período @x.Periodo · Nota mínima @x.NotaMinima.ToString("0.##")</p>
+                </div>
+                <div>
+                    @if (x.CertificadoId is int certificadoId)
+                    {
+                        <span class="badge bg-success">Certificado @x.Consecutivo</span>
+                        <a asp-action="Descargar" asp-route-id="@certificadoId" class="btn btn-outline-primary btn-sm ms-2">Descargar PDF</a>
+                    }
+                    else if (x.Completo)
+                    {
+                        <span class="badge bg-success">Expediente completo</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Expediente incompleto</span>
+                    }
+                </div>
+            </div>
+
+            @* Materias del curso con su nota: aquí se ve qué está pendiente *@
+            @if (x.Materias.Count == 0)
+            {
+                <p class="small text-danger mb-2">El curso no tiene materias definidas: no se puede certificar.</p>
+            }
+            else
+            {
+                @* Tabla de resultados. *@
+                <table class="table table-sm small mb-2" style="max-width: 520px">
+                    <thead><tr><th>Materia</th><th class="text-center">Nota</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var materia in x.Materias)
+                        {
+                            <tr>
+                                <td>@materia.Materia</td>
+                                <td class="text-center">@(materia.Nota?.ToString("0.##") ?? "—")</td>
+                                <td>
+                                    @if (materia.Aprobada)
+                                    {
+                                        <span class="text-success">Aprobada</span>
+                                    }
+                                    else if (materia.Nota is null)
+                                    {
+                                        <span class="text-danger">Pendiente (sin nota)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger">Pendiente (nota menor que la mínima)</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+            @if (x.Estado == EstadoMatricula.Retirada)
+            {
+                <p class="small text-danger mb-2">La matrícula fue retirada.</p>
+            }
+
+            @* El botón se muestra aunque el expediente esté incompleto: el sistema rechaza y registra la solicitud (RF-007). *@
+            @if (Model.PuedeEmitir && x.PuedeSolicitar)
+            {
+                <form asp-action="Solicitar" method="post" class="d-inline">
+                    <input type="hidden" name="matriculaId" value="@x.MatriculaId" />
+                    <input type="hidden" name="cedula" value="@Model.Cedula" />
+                    <button type="submit" class="btn btn-primary btn-sm">Solicitar certificado</button>
+                </form>
+            }
+        </div>
+    }
+}

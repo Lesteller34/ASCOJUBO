@@ -1,0 +1,68 @@
+@* Consulta de usuarios por rol con filtro por sede (HU 9). *@
+@model UsuariosPorRolViewModel
+@{
+    ViewData["Title"] = "Usuarios por rol";
+    ViewData["SeccionAdmin"] = "PorRol";
+}
+
+<partial name="_MenuAdmin" />
+
+<h2 class="h5 mb-3">Usuarios por rol</h2>
+
+@* Filtros: se envían por GET, así la dirección conserva la búsqueda. *@
+<form method="get" asp-action="PorRol" class="row g-2 mb-3" style="max-width: 760px">
+    <div class="col-12 col-sm-5">
+        <label for="rolId" class="form-label small">Rol</label>
+        <select id="rolId" name="rolId" asp-items="@(Model.Roles.Select(r => new SelectListItem(r.Text, r.Value, r.Value == Model.RolId)))" class="form-select">
+            <option value="">Seleccione un rol…</option>
+        </select>
+    </div>
+    <div class="col-12 col-sm-4">
+        <label for="sedeId" class="form-label small">Sede</label>
+        <select id="sedeId" name="sedeId" asp-items="@(Model.Sedes.Select(s => new SelectListItem(s.Text, s.Value, s.Value == Model.SedeId?.ToString())))" class="form-select">
+            <option value="">Todas las sedes</option>
+        </select>
+    </div>
+    <div class="col-12 col-sm-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Consultar</button>
+    </div>
+</form>
+
+@if (Model.NombreRol is null)
+{
+    <p class="text-muted">Seleccione un rol para ver sus usuarios.</p>
+}
+else
+{
+    <p class="small mb-2"><strong>@Model.Usuarios.Count</strong> usuario(s) con el rol <strong>@Model.NombreRol</strong>.</p>
+    <div class="table-responsive">
+        @* Tabla de resultados. *@
+        <table class="table table-sm table-hover align-middle tabla-ascojubo">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Usuario (correo)</th>
+                    <th>Sede(s)</th>
+                    <th>Estado</th>
+                    <th>Fecha de asignación del rol</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Usuarios.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-3">No hay usuarios con ese rol en la sede indicada.</td></tr>
+                }
+                @foreach (var u in Model.Usuarios)
+                {
+                    <tr>
+                        <td>@u.NombreCompleto</td>
+                        <td>@u.Correo</td>
+                        <td>@u.Sedes</td>
+                        <td>@(u.Activo ? "Activo" : "Inactivo")</td>
+                        <td>@u.FechaAsignacion.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,68 @@
+@* Cambio obligatorio de la contraseña temporal antes de usar el sistema (RF-009). *@
+@model DefinirContrasenaViewModel
+@{
+    ViewData["Title"] = "Definir nueva contraseña";
+}
+
+<h1 class="titulo-pagina">Definir nueva contraseña</h1>
+
+<div class="tarjeta-centrada">
+    <div class="caja-aviso small text-center mb-3">
+        Ingresó con una contraseña temporal. Defina una nueva para continuar.
+    </div>
+
+    <form asp-action="DefinirContrasena" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+        <div class="mb-3">
+            <label asp-for="NuevaContrasena" class="form-label small"></label>
+            <input asp-for="NuevaContrasena" class="form-control" autocomplete="new-password" autofocus />
+            <span asp-validation-for="NuevaContrasena" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ConfirmarContrasena" class="form-label small"></label>
+            <input asp-for="ConfirmarContrasena" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmarContrasena" class="text-danger small"></span>
+        </div>
+
+        <p class="small fw-bold mb-1">La contraseña debe tener:</p>
+        <ul class="list-unstyled small requisitos" id="requisitos">
+            <li data-regla="longitud">Al menos 8 caracteres</li>
+            <li data-regla="letrasNumeros">Letras y números</li>
+            <li>Ser distinta de la contraseña temporal</li>
+        </ul>
+
+        <button type="submit" class="btn btn-primary w-100">Guardar contraseña</button>
+    </form>
+
+    @* Permite salir sin cambiar la contraseña. *@
+    <form asp-action="Logout" method="post" class="text-center mt-3">
+        <button type="submit" class="btn btn-link btn-sm">Cerrar sesión</button>
+    </form>
+</div>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Marca en vivo los requisitos que ya se cumplen (solo ayuda visual; la validación real es en el servidor).
+        (function () {
+            var campo = document.getElementById('NuevaContrasena');
+            var lista = document.getElementById('requisitos');
+            if (!campo || !lista) return;
+            function revisar() {
+                var v = campo.value || '';
+                var reglas = {
+                    longitud: v.length >= 8,
+                    letrasNumeros: /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(v) && /\d/.test(v)
+                };
+                lista.querySelectorAll('[data-regla]').forEach(function (li) {
+                    li.classList.toggle('cumple', !!reglas[li.getAttribute('data-regla')]);
+                });
+            }
+            campo.addEventListener('input', revisar);
+            revisar();
+        })();
+    </script>
+}

@@ -1,0 +1,96 @@
+@* Lista de usuarios con filtros por texto, rol, sede y estado. *@
+@model UsuariosIndexViewModel
+@{
+    ViewData["Title"] = "Usuarios";
+    ViewData["SeccionAdmin"] = "Usuarios";
+}
+
+<partial name="_MenuAdmin" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">Usuarios del sistema</h2>
+    <a asp-action="Crear" class="btn btn-primary btn-sm">+ Nuevo usuario</a>
+</div>
+
+@* Filtros: se envían por GET, así la dirección conserva la búsqueda. *@
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <input asp-for="Filtro.Buscar" class="form-control form-control-sm" placeholder="Buscar por nombre o correo" aria-label="Buscar" />
+    </div>
+    <div class="col-6 col-md-2">
+        <select asp-for="Filtro.RolId" asp-items="Model.Roles" class="form-select form-select-sm" aria-label="Rol">
+            <option value="">Todos los roles</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select asp-for="Filtro.SedeId" asp-items="Model.Sedes" class="form-select form-select-sm" aria-label="Sede">
+            <option value="">Todas las sedes</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select asp-for="Filtro.Estado" class="form-select form-select-sm" aria-label="Estado">
+            <option value="">Activos e inactivos</option>
+            <option value="activos">Solo activos</option>
+            <option value="inactivos">Solo inactivos</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">Filtrar</button>
+        <a asp-action="Index" class="btn btn-link btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    @* Tabla de resultados. *@
+    <table class="table table-sm table-hover align-middle tabla-ascojubo">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Usuario (correo)</th>
+                <th>Rol</th>
+                <th>Sede(s)</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Usuarios.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-3">No hay usuarios con esos filtros.</td></tr>
+            }
+            @foreach (var u in Model.Usuarios)
+            {
+                <tr>
+                    <td>@u.NombreCompleto</td>
+                    <td>@u.Correo</td>
+                    <td>@u.Rol</td>
+                    <td>@u.Sedes</td>
+                    <td>
+                        @if (u.Activo)
+                        {
+                            <span class="badge bg-success">Activo</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactivo</span>
+                        }
+                        @if (u.Bloqueado)
+                        {
+                            <span class="badge bg-warning text-dark">Bloqueado</span>
+                        }
+                        @if (u.DebeCambiarContrasena)
+                        {
+                            <span class="badge bg-info text-dark" title="Tiene una contraseña temporal pendiente de cambiar">Temporal</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Editar" asp-route-id="@u.Id" class="btn btn-outline-primary btn-sm">Editar</a>
+                        <a asp-action="AsignarRolSede" asp-route-id="@u.Id" class="btn btn-outline-primary btn-sm">Rol y sede</a>
+                        <a asp-action="Restablecer" asp-route-id="@u.Id" class="btn btn-outline-primary btn-sm">Contraseña</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">@Model.Usuarios.Count usuario(s).</p>

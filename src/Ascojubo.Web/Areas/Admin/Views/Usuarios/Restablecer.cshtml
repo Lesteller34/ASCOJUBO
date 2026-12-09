@@ -1,0 +1,72 @@
+@* Asignación de una contraseña temporal de un solo uso (RF-009). *@
+@model RestablecerViewModel
+@{
+    ViewData["Title"] = "Restablecer contraseña";
+    ViewData["SeccionAdmin"] = "Restablecer";
+}
+
+<partial name="_MenuAdmin" />
+
+<h2 class="h5 mb-3">Restablecer contraseña</h2>
+
+@* Filtros: se envían por GET, así la dirección conserva la búsqueda. *@
+<form method="get" asp-action="Restablecer" class="row g-2 mb-3" style="max-width: 640px">
+    <div class="col-12 col-sm-9">
+        <label for="id" class="form-label small">Usuario</label>
+        <select id="id" name="id" asp-items="@(Model.Usuarios.Select(u => new SelectListItem(u.Text, u.Value, u.Value == Model.UsuarioId)))" class="form-select">
+            <option value="">Seleccione un usuario…</option>
+        </select>
+    </div>
+    <div class="col-12 col-sm-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-outline-primary w-100">Seleccionar</button>
+    </div>
+</form>
+
+@if (Model.Detalle is not null)
+{
+    <partial name="_FichaUsuario" model="Model.Detalle" />
+
+    <form asp-action="Restablecer" method="post" style="max-width: 640px"
+          data-confirmar="¿Asignar una contraseña temporal a @Model.Detalle.NombreCompleto? Su contraseña actual dejará de funcionar.">
+        <input type="hidden" asp-for="UsuarioId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="ContrasenaTemporal" class="form-label small"></label>
+            <div class="input-group">
+                <input asp-for="ContrasenaTemporal" class="form-control" autocomplete="new-password" />
+                <button type="button" class="btn btn-outline-primary" data-generar-contrasena="#ContrasenaTemporal,#ConfirmarContrasena">Generar</button>
+            </div>
+            <span asp-validation-for="ContrasenaTemporal" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ConfirmarContrasena" class="form-label small"></label>
+            <input asp-for="ConfirmarContrasena" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmarContrasena" class="text-danger small"></span>
+        </div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="solicitarCambio" checked disabled />
+            <label class="form-check-label small" for="solicitarCambio">
+                Solicitar cambio en el próximo inicio de sesión (siempre obligatorio)
+            </label>
+        </div>
+
+        <ul class="small text-muted">
+            <li>La contraseña temporal sirve para un solo inicio de sesión.</li>
+            <li>Si la cuenta estaba bloqueada por intentos fallidos, queda desbloqueada.</li>
+            <li>El restablecimiento queda en la bitácora con fecha, hora, usuario afectado y administradora.</li>
+        </ul>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Asignar contraseña temporal</button>
+            <a asp-action="Index" class="btn btn-outline-primary">Volver</a>
+        </div>
+    </form>
+}
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,140 @@
+@* Formulario de rol: nombre, alcances por sede y matriz de permisos por módulo (HU 8). *@
+@model RolFormViewModel
+@{
+    var esNuevo = string.IsNullOrEmpty(Model.Id);
+    ViewData["Title"] = esNuevo ? "Nuevo rol" : "Permisos del rol";
+    ViewData["SeccionAdmin"] = "Roles";
+    var soloLectura = Model.EsDelSistema;
+}
+
+<partial name="_MenuAdmin" />
+
+<h2 class="h5 mb-3">@(esNuevo ? "Nuevo rol" : $"Rol: {Model.Nombre}")</h2>
+
+@if (soloLectura)
+{
+    <div class="alert alert-info small">
+        Este es el rol protegido del sistema: siempre tiene todos los permisos y acceso a todas las sedes.
+        Solo se puede cambiar su descripción.
+    </div>
+}
+
+@* Formulario: crea un registro nuevo o guarda los cambios, según haya Id. *@
+<form asp-action="@(esNuevo ? "Crear" : "Editar")" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+    <div class="row g-3 mb-3" style="max-width: 900px">
+        <div class="col-12 col-md-6">
+            <label asp-for="Nombre" class="form-label small"></label>
+            @if (esNuevo)
+            {
+                <input asp-for="Nombre" class="form-control" autofocus />
+                <span asp-validation-for="Nombre" class="text-danger small"></span>
+            }
+            else
+            {
+                <input asp-for="Nombre" type="hidden" />
+                <input value="@Model.Nombre" class="form-control" disabled aria-label="Nombre del rol" />
+                <div class="form-text">El nombre no se modifica.</div>
+            }
+        </div>
+        <div class="col-12 col-md-6">
+            <label asp-for="Descripcion" class="form-label small"></label>
+            <input asp-for="Descripcion" class="form-control" />
+            <span asp-validation-for="Descripcion" class="text-danger small"></span>
+        </div>
+
+        @if (!soloLectura)
+        {
+            <div class="col-12 col-md-6">
+                <label asp-for="AlcanceLectura" class="form-label small"></label>
+                <select asp-for="AlcanceLectura" asp-items="Html.GetEnumSelectList<AlcanceSede>()" class="form-select"></select>
+                <div class="form-text">De qué sedes puede ver información.</div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="AlcanceEscritura" class="form-label small"></label>
+                <select asp-for="AlcanceEscritura" asp-items="Html.GetEnumSelectList<AlcanceSede>()" class="form-select"></select>
+                <div class="form-text">De qué sedes puede crear, editar o eliminar información.</div>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="SedeUnica" class="form-check-input" />
+                    <label asp-for="SedeUnica" class="form-check-label small"></label>
+                </div>
+            </div>
+        }
+    </div>
+
+    @* Matriz de permisos: una fila por módulo y una casilla por acción. *@
+    <h3 class="h6 fw-bold">Permisos por módulo</h3>
+    <div class="table-responsive" style="max-width: 900px">
+        @* Tabla de resultados. *@
+        <table class="table table-sm align-middle tabla-ascojubo matriz-permisos">
+            <thead>
+                <tr>
+                    <th>Módulo</th>
+                    <th>Consultar</th>
+                    <th>Crear</th>
+                    <th>Editar</th>
+                    <th>Eliminar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Permisos.Count; i++)
+                {
+                    var fila = Model.Permisos[i];
+                    var bloqueada = soloLectura || fila.Clave == Modulos.Administrador;
+                    <tr>
+                        <td>
+                            @fila.Nombre
+                            @if (!soloLectura && fila.Clave == Modulos.Administrador)
+                            {
+                                <div class="form-text">Solo para el rol Administradora del sistema.</div>
+                            }
+                            <input type="hidden" asp-for="Permisos[i].ModuloId" />
+                            <input type="hidden" asp-for="Permisos[i].Clave" />
+                            <input type="hidden" asp-for="Permisos[i].Nombre" />
+                        </td>
+                        @if (bloqueada)
+                        {
+                            var marcado = soloLectura;
+                            <td><input type="checkbox" class="form-check-input" checked="@marcado" disabled aria-label="Consultar @fila.Nombre" /></td>
+                            <td><input type="checkbox" class="form-check-input" checked="@marcado" disabled aria-label="Crear @fila.Nombre" /></td>
+                            <td><input type="checkbox" class="form-check-input" checked="@marcado" disabled aria-label="Editar @fila.Nombre" /></td>
+                            <td><input type="checkbox" class="form-check-input" checked="@marcado" disabled aria-label="Eliminar @fila.Nombre" /></td>
+                        }
+                        else
+                        {
+                            <td><input asp-for="Permisos[i].Consultar" class="form-check-input" aria-label="Consultar @fila.Nombre" /></td>
+                            <td><input asp-for="Permisos[i].Crear" class="form-check-input" aria-label="Crear @fila.Nombre" /></td>
+                            <td><input asp-for="Permisos[i].Editar" class="form-check-input" aria-label="Editar @fila.Nombre" /></td>
+                            <td><input asp-for="Permisos[i].Eliminar" class="form-check-input" aria-label="Eliminar @fila.Nombre" /></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!soloLectura)
+    {
+        <p class="small text-muted">
+            Si marca Crear, Editar o Eliminar, el sistema marca también Consultar.
+            @if (!esNuevo)
+            {
+                <text>Este rol tiene @Model.CantidadUsuarios usuario(s); verán el cambio en su siguiente acción.</text>
+            }
+        </p>
+    }
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a asp-action="Index" class="btn btn-outline-primary">Volver</a>
+    </div>
+</form>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,43 @@
+@* Formulario para crear o editar un período lectivo. *@
+@model PeriodoFormViewModel
+@{
+    var esNuevo = Model.Id is null;
+    ViewData["Title"] = esNuevo ? "Nuevo período" : "Editar período";
+    ViewData["SeccionCursos"] = "Periodos";
+}
+
+<partial name="_MenuCursos" />
+<h2 class="h5 mb-3">@ViewData["Title"]</h2>
+
+@* Formulario: crea un registro nuevo o guarda los cambios, según haya Id. *@
+<form asp-action="@(esNuevo ? "Crear" : "Editar")" asp-route-id="@Model.Id" method="post" style="max-width: 560px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+    <div class="row g-3">
+        <div class="col-12">
+            <label asp-for="Nombre" class="form-label small"></label>
+            <input asp-for="Nombre" class="form-control" autofocus />
+            <span asp-validation-for="Nombre" class="text-danger small"></span>
+        </div>
+        <div class="col-6">
+            <label asp-for="FechaInicio" class="form-label small"></label>
+            <input asp-for="FechaInicio" class="form-control" />
+            <span asp-validation-for="FechaInicio" class="text-danger small"></span>
+        </div>
+        <div class="col-6">
+            <label asp-for="FechaFin" class="form-label small"></label>
+            <input asp-for="FechaFin" class="form-control" />
+            <span asp-validation-for="FechaFin" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a asp-action="Index" class="btn btn-outline-primary">Cancelar</a>
+    </div>
+</form>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

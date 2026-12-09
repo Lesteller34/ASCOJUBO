@@ -1,0 +1,58 @@
+@* Formulario para cambiar el rol y las sedes de un usuario (queda en la bitácora). *@
+@model AsignarRolSedeViewModel
+@{
+    ViewData["Title"] = "Asignar rol y sede";
+    ViewData["SeccionAdmin"] = "AsignarRolSede";
+}
+
+<partial name="_MenuAdmin" />
+
+<h2 class="h5 mb-3">Asignar rol y sede</h2>
+
+@* Filtros: se envían por GET, así la dirección conserva la búsqueda. *@
+<form method="get" asp-action="AsignarRolSede" class="row g-2 mb-3" style="max-width: 640px">
+    <div class="col-12 col-sm-9">
+        <label for="id" class="form-label small">Usuario</label>
+        <select id="id" name="id" asp-items="@(Model.Usuarios.Select(u => new SelectListItem(u.Text, u.Value, u.Value == Model.UsuarioId)))" class="form-select">
+            <option value="">Seleccione un usuario…</option>
+        </select>
+    </div>
+    <div class="col-12 col-sm-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-outline-primary w-100">Seleccionar</button>
+    </div>
+</form>
+
+@if (Model.Detalle is not null)
+{
+    <partial name="_FichaUsuario" model="Model.Detalle" />
+
+    <form asp-action="AsignarRolSede" method="post" style="max-width: 640px">
+        <input type="hidden" asp-for="UsuarioId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="RolId" class="form-label small">Rol (exactamente uno)</label>
+            <select asp-for="RolId" asp-items="Model.Roles" class="form-select">
+                <option value="">Seleccione…</option>
+            </select>
+            <span asp-validation-for="RolId" class="text-danger small"></span>
+        </div>
+
+        <partial name="_SeleccionSedes" model="(Model.SedesDisponibles, Model.SedeIds, Model.RolesSedeUnica)" />
+
+        <p class="small text-muted">
+            El cambio queda registrado en la bitácora con la fecha y la usuaria que lo hizo.
+            Si el usuario tiene una sesión abierta, se renovará en menos de un minuto con el nuevo rol y sedes.
+        </p>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a asp-action="Index" class="btn btn-outline-primary">Volver</a>
+        </div>
+    </form>
+}
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,20 @@
+@* Casillas para elegir las sedes de un usuario (se reutiliza en Crear y en Asignar rol y sede). *@
+@model (List<OpcionSede> Opciones, List<int> Seleccionadas, List<string> RolesSedeUnica)
+<fieldset class="mb-3">
+    <legend class="form-label small mb-1">Sede(s)</legend>
+    @foreach (var sede in Model.Opciones)
+    {
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="SedeIds" value="@sede.Id" id="sede-@sede.Id"
+                   checked="@Model.Seleccionadas.Contains(sede.Id)" />
+            <label class="form-check-label" for="sede-@sede.Id">@sede.Nombre</label>
+        </div>
+    }
+    <div class="form-text">
+        Al menos una sede.
+        @if (Model.RolesSedeUnica.Count > 0)
+        {
+            <text>Exactamente una para: @string.Join(", ", Model.RolesSedeUnica).</text>
+        }
+    </div>
+</fieldset>

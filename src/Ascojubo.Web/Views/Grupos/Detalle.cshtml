@@ -1,0 +1,192 @@
+@* Detalle del grupo: datos, profesor asignado, matrícula por cédula y lista de matriculados. *@
+@model GrupoDetalleViewModel
+@{
+    var g = Model.Grupo;
+    ViewData["Title"] = $"Grupo {g.Codigo}";
+    ViewData["SeccionCursos"] = "Grupos";
+    var lleno = g.CuposDisponibles == 0;
+}
+
+<partial name="_MenuCursos" />
+
+@* ---- Encabezado del grupo ---- *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">
+        Grupo @g.Codigo — @g.Curso
+        @if (!g.Abierto)
+        {
+            <span class="badge bg-secondary align-middle">Cerrado</span>
+        }
+    </h2>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Notas" asp-route-id="@g.Id" class="btn btn-primary btn-sm">Notas</a>
+        @if (Model.PuedeEditar)
+        {
+            <a asp-action="Editar" asp-route-id="@g.Id" class="btn btn-outline-primary btn-sm">Editar grupo</a>
+            if (g.Abierto)
+            {
+                <form asp-action="Cerrar" asp-route-id="@g.Id" method="post" class="d-inline"
+                      data-confirmar="¿Cerrar el grupo @g.Codigo? No recibirá matrículas nuevas.">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Cerrar grupo</button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="Abrir" asp-route-id="@g.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Abrir grupo</button>
+                </form>
+            }
+        }
+        <a asp-action="Index" class="btn btn-outline-primary btn-sm">Volver</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    @* ---- Datos del grupo y cupo ---- *@
+    <div class="col-12 col-lg-5">
+        <dl class="row small caja-aviso mx-0">
+            <dt class="col-5">Curso</dt>
+            <dd class="col-7"><a asp-controller="Cursos" asp-action="Detalle" asp-route-id="@g.CursoId">@g.CursoCodigo — @g.Curso</a></dd>
+            <dt class="col-5">Sede</dt>
+            <dd class="col-7">@g.Sede</dd>
+            <dt class="col-5">Período</dt>
+            <dd class="col-7">@g.Periodo (@g.FechaInicio.ToString("dd/MM/yyyy") al @g.FechaFin.ToString("dd/MM/yyyy"))</dd>
+            <dt class="col-5">Horario</dt>
+            <dd class="col-7">@ReglasAcademicas.TextoHorario(g.Horarios)</dd>
+            <dt class="col-5">Cupo</dt>
+            <dd class="col-7">
+                @g.Matriculados de @g.CupoMaximo matriculados ·
+                <strong class="@(lleno ? "text-danger" : "text-success")">@(lleno ? "Grupo lleno" : $"{g.CuposDisponibles} disponible(s)")</strong>
+            </dd>
+            <dt class="col-5">Nota mínima</dt>
+            <dd class="col-7">@g.NotaMinima.ToString("0.##")</dd>
+        </dl>
+
+        @* ---- RF-005: profesor del grupo ---- *@
+        <div class="tarjeta-modulo mb-3">
+            <h3 class="h6 fw-bold">Profesor</h3>
+            <p class="small mb-2">@(g.Profesor ?? "Sin profesor asignado.")</p>
+
+            @if (Model.AvisoProfesor is not null && Model.ConfirmarProfesorId is int confirmarId)
+            {
+                @* El profesor alcanzó su máximo de grupos: se pide confirmación explícita. *@
+                <div class="alert alert-warning small">
+                    @Model.AvisoProfesor
+                    <form asp-action="AsignarProfesor" asp-route-id="@g.Id" method="post" class="mt-2">
+                        <input type="hidden" name="profesorId" value="@confirmarId" />
+                        <input type="hidden" name="confirmar" value="true" />
+                        <button type="submit" class="btn btn-warning btn-sm">Sí, asignar de todos modos</button>
+                    </form>
+                </div>
+            }
+
+            @if (Model.PuedeAsignarProfesor)
+            {
+                if (Model.ProfesoresElegibles.Count == 0)
+                {
+                    <p class="small text-muted mb-0">
+                        No hay profesores activos que impartan este curso en esta sede. Asócielos desde el módulo Profesores.
+                    </p>
+                }
+                else
+                {
+                    <form asp-action="AsignarProfesor" asp-route-id="@g.Id" method="post" class="d-flex gap-2">
+                        <select name="profesorId" asp-items="Model.ProfesoresElegibles" class="form-select form-select-sm" aria-label="Profesor"></select>
+                        <button type="submit" class="btn btn-primary btn-sm text-nowrap">@(g.ProfesorId is null ? "Asignar" : "Cambiar")</button>
+                    </form>
+                }
+                if (g.ProfesorId is not null)
+                {
+                    <form asp-action="QuitarProfesor" asp-route-id="@g.Id" method="post" class="mt-2">
+                        <button type="submit" class="btn btn-link btn-sm text-danger p-0">Quitar profesor</button>
+                    </form>
+                }
+            }
+        </div>
+
+        @* ---- RF-006: matricular por cédula ---- *@
+        @if (Model.PuedeMatricular)
+        {
+            <div class="tarjeta-modulo">
+                <h3 class="h6 fw-bold">Matricular estudiante</h3>
+                @if (lleno)
+                {
+                    <div class="alert alert-danger small mb-0">El grupo está lleno: no se pueden matricular más estudiantes.</div>
+                }
+                else
+                {
+                    <form asp-action="Matricular" asp-route-id="@g.Id" method="post" class="d-flex gap-2">
+                        <input name="cedula" class="form-control form-control-sm" placeholder="Cédula del estudiante" required aria-label="Cédula del estudiante" />
+                        <button type="submit" class="btn btn-primary btn-sm text-nowrap">Matricular</button>
+                    </form>
+                    <p class="small text-muted mt-2 mb-0">Se validan el cupo y los requisitos previos del curso.</p>
+                }
+            </div>
+        }
+    </div>
+
+    @* ---- Estudiantes matriculados ---- *@
+    <div class="col-12 col-lg-7">
+        <h3 class="h6 fw-bold">Estudiantes matriculados</h3>
+        <div class="table-responsive">
+            @* Tabla de resultados. *@
+            <table class="table table-sm table-hover align-middle tabla-ascojubo">
+                <thead>
+                    <tr>
+                        <th>Cédula</th>
+                        <th>Nombre</th>
+                        <th>Sede</th>
+                        <th class="text-center">Notas</th>
+                        <th>Estado</th>
+                        @if (Model.PuedeRetirar)
+                        {
+                            <th class="text-end">Acción</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Matriculados.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-3">Aún no hay estudiantes matriculados.</td></tr>
+                    }
+                    @foreach (var m in Model.Matriculados)
+                    {
+                        <tr class="@(m.Estado == EstadoMatricula.Retirada ? "text-muted" : "")">
+                            <td>@m.Cedula</td>
+                            <td>@m.NombreCompleto</td>
+                            <td class="small">@m.SedeEstudiante</td>
+                            <td class="text-center small">@m.NotasRegistradas / @m.TotalMaterias</td>
+                            <td>
+                                @if (m.Estado == EstadoMatricula.Retirada)
+                                {
+                                    <span class="badge bg-secondary">Retirada</span>
+                                }
+                                else if (m.Aprobado)
+                                {
+                                    <span class="badge bg-success">Aprobado</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-primary">Cursando</span>
+                                }
+                            </td>
+                            @if (Model.PuedeRetirar)
+                            {
+                                <td class="text-end">
+                                    @if (m.Estado == EstadoMatricula.Activa)
+                                    {
+                                        <form asp-action="Retirar" asp-route-id="@g.Id" method="post" class="d-inline"
+                                              data-confirmar="¿Retirar a @m.NombreCompleto del grupo? Se libera su cupo; sus notas se conservan.">
+                                            <input type="hidden" name="matriculaId" value="@m.MatriculaId" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Retirar</button>
+                                        </form>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

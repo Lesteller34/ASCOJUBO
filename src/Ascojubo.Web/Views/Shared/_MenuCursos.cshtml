@@ -1,0 +1,11 @@
+@* Pestañas del módulo «Cursos y grupos». La vista indica cuál está activa con ViewData["SeccionCursos"]. *@
+@{
+    var seccion = ViewData["SeccionCursos"] as string ?? string.Empty;
+    string Clase(string nombre) => nombre == seccion ? "nav-link active" : "nav-link";
+}
+<h1 class="titulo-pagina">Cursos y grupos</h1>
+<ul class="nav nav-tabs mb-3 menu-admin">
+    <li class="nav-item"><a class="@Clase("Grupos")" asp-area="" asp-controller="Grupos" asp-action="Index">Grupos</a></li>
+    <li class="nav-item"><a class="@Clase("Cursos")" asp-area="" asp-controller="Cursos" asp-action="Index">Cursos</a></li>
+    <li class="nav-item"><a class="@Clase("Periodos")" asp-area="" asp-controller="Periodos" asp-action="Index">Períodos</a></li>
+</ul>

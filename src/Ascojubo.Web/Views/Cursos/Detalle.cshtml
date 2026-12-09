@@ -1,0 +1,121 @@
+@* Detalle del curso: materias (columnas de la planilla de notas) y requisitos previos. *@
+@model CursoDetalleViewModel
+@{
+    var c = Model.Curso;
+    ViewData["Title"] = c.Nombre;
+    ViewData["SeccionCursos"] = "Cursos";
+}
+
+<partial name="_MenuCursos" />
+
+@* Encabezado del curso *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">
+        @c.Codigo — @c.Nombre
+        @if (!c.Activo)
+        {
+            <span class="badge bg-secondary align-middle">Inactivo</span>
+        }
+    </h2>
+    <a asp-action="Index" class="btn btn-outline-primary btn-sm">Volver al catálogo</a>
+</div>
+
+<p class="small text-muted">
+    Tipo: @c.Tipo.Texto() · Nota mínima de aprobación: <strong>@c.NotaMinima.ToString("0.##")</strong>
+    @if (!string.IsNullOrWhiteSpace(c.Descripcion))
+    {
+        <br />@c.Descripcion
+    }
+</p>
+
+<div class="row g-4">
+    @* ---- Materias: definen las columnas de la planilla de notas y lo que se revisa para certificar ---- *@
+    <div class="col-12 col-lg-6">
+        <div class="tarjeta-modulo h-100">
+            <h3 class="h6 fw-bold">Materias del curso</h3>
+            <p class="small text-muted">
+                El estudiante aprueba el curso cuando todas sus materias tienen nota igual o mayor que @c.NotaMinima.ToString("0.##").
+                Un curso sin materias no se puede certificar.
+            </p>
+            @if (c.Materias.Count == 0)
+            {
+                <div class="alert alert-warning small">Este curso todavía no tiene materias.</div>
+            }
+            else
+            {
+                <ol class="small">
+                    @foreach (var m in c.Materias)
+                    {
+                        <li class="mb-1">
+                            @m.Nombre
+                            @if (Model.PuedeEditar && !m.TieneNotas)
+                            {
+                                <form asp-action="EliminarMateria" asp-route-id="@c.Id" method="post" class="d-inline"
+                                      data-confirmar="¿Eliminar la materia «@m.Nombre»?">
+                                    <input type="hidden" name="materiaId" value="@m.Id" />
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0 ms-2">Eliminar</button>
+                                </form>
+                            }
+                            else if (m.TieneNotas)
+                            {
+                                <span class="text-muted ms-2">(con notas registradas)</span>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+
+            @if (Model.PuedeEditar)
+            {
+                <form asp-action="AgregarMateria" asp-route-id="@c.Id" method="post" class="d-flex gap-2">
+                    <input name="nombre" class="form-control form-control-sm" maxlength="150" required
+                           placeholder="Nombre de la materia" aria-label="Nombre de la materia" />
+                    <button type="submit" class="btn btn-primary btn-sm text-nowrap">Agregar</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @* ---- Requisitos previos: se validan al matricular (RF-006) ---- *@
+    <div class="col-12 col-lg-6">
+        <div class="tarjeta-modulo h-100">
+            <h3 class="h6 fw-bold">Requisitos previos</h3>
+            <p class="small text-muted">Para matricular este curso, el estudiante debe haber aprobado estos cursos.</p>
+            @if (c.Requisitos.Count == 0)
+            {
+                <p class="small">Sin requisitos previos.</p>
+            }
+            else
+            {
+                <ul class="small">
+                    @foreach (var r in c.Requisitos)
+                    {
+                        <li class="mb-1">
+                            @r.Codigo — @r.Nombre
+                            @if (Model.PuedeEditar)
+                            {
+                                <form asp-action="QuitarRequisito" asp-route-id="@c.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="requisitoId" value="@r.Id" />
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0 ms-2">Quitar</button>
+                                </form>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (Model.PuedeEditar && c.PosiblesRequisitos.Count > 0)
+            {
+                <form asp-action="AgregarRequisito" asp-route-id="@c.Id" method="post" class="d-flex gap-2">
+                    <select name="requisitoId" class="form-select form-select-sm" aria-label="Curso requisito">
+                        @foreach (var p in c.PosiblesRequisitos)
+                        {
+                            <option value="@p.Id">@p.Codigo — @p.Nombre</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm text-nowrap">Agregar</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

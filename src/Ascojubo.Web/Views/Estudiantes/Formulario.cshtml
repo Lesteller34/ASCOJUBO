@@ -1,0 +1,75 @@
+@* Formulario para registrar o editar un estudiante (RF-001), con consentimiento de datos (Ley 8968). *@
+@model EstudianteFormViewModel
+@{
+    var esNuevo = Model.Id is null;
+    ViewData["Title"] = esNuevo ? "Registrar estudiante" : "Editar estudiante";
+}
+
+<h1 class="titulo-pagina">Estudiantes</h1>
+<h2 class="h5 mb-3">@ViewData["Title"]</h2>
+
+@* Formulario: crea un registro nuevo o guarda los cambios, según haya Id. *@
+<form asp-action="@(esNuevo ? "Crear" : "Editar")" asp-route-id="@Model.Id" method="post" style="max-width: 640px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+    <div class="row g-3">
+        <div class="col-12 col-sm-5">
+            <label asp-for="Cedula" class="form-label small"></label>
+            <input asp-for="Cedula" class="form-control" autofocus />
+            <div class="form-text">Con o sin guiones. También DIMEX o pasaporte.</div>
+            <span asp-validation-for="Cedula" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-7">
+            <label asp-for="NombreCompleto" class="form-label small"></label>
+            <input asp-for="NombreCompleto" class="form-control" />
+            <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-7">
+            <label asp-for="Correo" class="form-label small"></label>
+            <input asp-for="Correo" class="form-control" />
+            <span asp-validation-for="Correo" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-5">
+            <label asp-for="Telefono" class="form-label small"></label>
+            <input asp-for="Telefono" class="form-control" inputmode="tel" />
+            <span asp-validation-for="Telefono" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-7">
+            <label asp-for="SedeId" class="form-label small"></label>
+            <select asp-for="SedeId" class="form-select">
+                @if (Model.SedesDisponibles.Count != 1)
+                {
+                    <option value="">Seleccione…</option>
+                }
+                @foreach (var s in Model.SedesDisponibles)
+                {
+                    <option value="@s.Id">@s.Nombre</option>
+                }
+            </select>
+            <span asp-validation-for="SedeId" class="text-danger small"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                <input asp-for="ConsentimientoDatos" class="form-check-input" />
+                <label asp-for="ConsentimientoDatos" class="form-check-label small"></label>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">@(esNuevo ? "Registrar" : "Guardar cambios")</button>
+        @if (esNuevo)
+        {
+            <a asp-action="Index" class="btn btn-outline-primary">Cancelar</a>
+        }
+        else
+        {
+            <a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-primary">Cancelar</a>
+        }
+    </div>
+</form>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

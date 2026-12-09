@@ -1,0 +1,51 @@
+﻿@* Pantalla de inicio de sesión con el logo de ASCOJUBO. *@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Iniciar sesión";
+}
+
+@* Logo institucional sobre el formulario de inicio de sesión. *@
+<div class="text-center mt-2 mb-3">
+    <img src="~/img/logo-ascojubo.png" asp-append-version="true" alt="Logo del Centro Integral ASCOJUBO" class="logo-login" />
+</div>
+
+<h1 class="titulo-pagina text-center">Iniciar sesión</h1>
+
+<div class="tarjeta-centrada">
+    <h2 class="h6 text-center fw-bold mb-3">Ingrese sus credenciales</h2>
+
+    @if (ViewBag.SesionExpirada == true)
+    {
+        <div class="alert alert-info small">Su sesión se cerró por inactividad. Ingrese de nuevo.</div>
+    }
+
+    <form asp-action="Login" method="post">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+        <div class="mb-3">
+            <label asp-for="Usuario" class="form-label small"></label>
+            <input asp-for="Usuario" class="form-control" autocomplete="username" autofocus />
+            <span asp-validation-for="Usuario" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Contrasena" class="form-label small"></label>
+            <input asp-for="Contrasena" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="Contrasena" class="text-danger small"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">Ingresar</button>
+    </form>
+
+    <div class="text-center mt-3">
+        <a asp-action="OlvidoContrasena" class="enlace-fuerte">¿Olvidó su contraseña?</a>
+    </div>
+
+    <p class="text-center text-muted small mt-3 mb-0">Acceso solo para personal autorizado de ASCOJUBO.</p>
+</div>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,105 @@
+@* Ficha del profesor con sus sedes, cursos y grupos asignados. *@
+@model ProfesorDetalleViewModel
+@{
+    var d = Model.Detalle;
+    ViewData["Title"] = d.NombreCompleto;
+}
+
+<h1 class="titulo-pagina">Profesores</h1>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">
+        @d.NombreCompleto
+        @if (d.Activo)
+        {
+            <span class="badge bg-success align-middle">Activo</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary align-middle">Inactivo</span>
+        }
+    </h2>
+    <div class="d-flex gap-2">
+        @if (Model.PuedeEditar)
+        {
+            <a asp-action="Editar" asp-route-id="@d.Id" class="btn btn-primary btn-sm">Editar</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-primary btn-sm">Volver a la lista</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <dl class="row small caja-aviso mx-0">
+            <dt class="col-sm-4">Cédula</dt>
+            <dd class="col-sm-8">@d.Cedula</dd>
+            <dt class="col-sm-4">Correo</dt>
+            <dd class="col-sm-8">@(d.Correo ?? "—")</dd>
+            <dt class="col-sm-4">Teléfono</dt>
+            <dd class="col-sm-8">@(d.Telefono ?? "—")</dd>
+            <dt class="col-sm-4">Sede(s)</dt>
+            <dd class="col-sm-8">@d.Sedes</dd>
+            <dt class="col-sm-4">Cursos que imparte</dt>
+            <dd class="col-sm-8">@d.Cursos</dd>
+            <dt class="col-sm-4">Máximo de grupos</dt>
+            <dd class="col-sm-8">@d.MaxGrupos por período</dd>
+            <dt class="col-sm-4">Cuenta Docente</dt>
+            <dd class="col-sm-8">@(d.CuentaUsuario ?? "Sin cuenta vinculada")</dd>
+            <dt class="col-sm-4">Registrado</dt>
+            <dd class="col-sm-8">@d.FechaRegistro.ToString("dd/MM/yyyy")</dd>
+        </dl>
+        @* ---- Grupos asignados al profesor (RF-005) ---- *@
+        <h3 class="h6 fw-bold mt-2">Grupos asignados</h3>
+        @if (Model.Grupos.Count == 0)
+        {
+            <p class="small text-muted">Sin grupos asignados.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* Tabla de resultados. *@
+                <table class="table table-sm align-middle tabla-ascojubo">
+                    <thead>
+                        <tr><th>Período</th><th>Grupo</th><th>Curso</th><th>Sede</th><th>Horario</th><th class="text-center">Matrícula</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var g in Model.Grupos)
+                        {
+                            <tr class="@(g.Abierto ? "" : "text-muted")">
+                                <td>@g.Periodo</td>
+                                <td><a asp-controller="Grupos" asp-action="Detalle" asp-route-id="@g.Id">@g.Codigo</a></td>
+                                <td>@g.Curso</td>
+                                <td class="small">@g.Sede</td>
+                                <td class="small">@g.Horario</td>
+                                <td class="text-center">@g.Matriculados / @g.CupoMaximo</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="col-12 col-lg-5">
+        @if (Model.PuedeDesactivar)
+        {
+            <div class="tarjeta-modulo">
+                <h3 class="h6 fw-bold">Desactivar</h3>
+                @* Botón para desactivar (pide confirmación cuando aplica). *@
+                <form asp-action="Desactivar" asp-route-id="@d.Id" method="post"
+                      data-confirmar="¿Desactivar a @d.NombreCompleto? No se le podrán asignar grupos nuevos.">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar profesor</button>
+                </form>
+            </div>
+        }
+        @if (Model.PuedeActivar)
+        {
+            <div class="tarjeta-modulo">
+                <h3 class="h6 fw-bold">Activar</h3>
+                @* Botón para volver a activar. *@
+                <form asp-action="Activar" asp-route-id="@d.Id" method="post">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Activar profesor</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

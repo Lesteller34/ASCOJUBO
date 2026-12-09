@@ -1,0 +1,114 @@
+@* Formulario para crear o editar un grupo: curso, sede, período, cupo y horario. *@
+@model GrupoFormViewModel
+@{
+    var esNuevo = Model.Id is null;
+    ViewData["Title"] = esNuevo ? "Nuevo grupo" : "Editar grupo";
+    ViewData["SeccionCursos"] = "Grupos";
+}
+
+<partial name="_MenuCursos" />
+<h2 class="h5 mb-3">@ViewData["Title"]</h2>
+
+@if (Model.Periodos.Count == 0)
+{
+    <div class="alert alert-warning small">No hay períodos activos. Cree uno en la pestaña «Períodos» antes de abrir grupos.</div>
+}
+
+@* Formulario: crea un registro nuevo o guarda los cambios, según haya Id. *@
+<form asp-action="@(esNuevo ? "Crear" : "Editar")" asp-route-id="@Model.Id" method="post" style="max-width: 760px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+    @* ---- Datos del grupo: curso, sede, período y cupo (RF-004) ---- *@
+    <div class="row g-3">
+        <div class="col-12 col-sm-4">
+            <label asp-for="Codigo" class="form-label small"></label>
+            <input asp-for="Codigo" class="form-control text-uppercase" placeholder="ING-01-G1" autofocus />
+            <span asp-validation-for="Codigo" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-8">
+            <label asp-for="CursoId" class="form-label small"></label>
+            <select asp-for="CursoId" class="form-select">
+                <option value="">Seleccione…</option>
+                @foreach (var c in Model.Cursos)
+                {
+                    <option value="@c.Id">@c.Codigo — @c.Nombre</option>
+                }
+            </select>
+            <span asp-validation-for="CursoId" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-4">
+            <label asp-for="SedeId" class="form-label small"></label>
+            <select asp-for="SedeId" class="form-select">
+                @if (Model.Sedes.Count != 1)
+                {
+                    <option value="">Seleccione…</option>
+                }
+                @foreach (var s in Model.Sedes)
+                {
+                    <option value="@s.Id">@s.Nombre</option>
+                }
+            </select>
+            <span asp-validation-for="SedeId" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-5">
+            <label asp-for="PeriodoId" class="form-label small"></label>
+            <select asp-for="PeriodoId" asp-items="Model.Periodos" class="form-select">
+                <option value="">Seleccione…</option>
+            </select>
+            <span asp-validation-for="PeriodoId" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-3">
+            <label asp-for="CupoMaximo" class="form-label small"></label>
+            <input asp-for="CupoMaximo" class="form-control" type="number" min="1" max="200" />
+            <span asp-validation-for="CupoMaximo" class="text-danger small"></span>
+        </div>
+    </div>
+
+    @* ---- Horario semanal: se usa para evitar choques del profesor (RF-005). Filas vacías se ignoran. ---- *@
+    <h3 class="h6 fw-bold mt-4">Horario</h3>
+    <p class="small text-muted">Indique al menos un día. Deje en blanco las filas que no necesite.</p>
+    <div class="table-responsive">
+        @* Tabla de resultados. *@
+        <table class="table table-sm align-middle" style="max-width: 560px">
+            <thead>
+                <tr><th>Día</th><th>Hora de inicio</th><th>Hora de fin</th></tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Horarios.Count; i++)
+                {
+                    var fila = Model.Horarios[i];
+                    <tr>
+                        <td>
+                            <select name="Horarios[@i].Dia" class="form-select form-select-sm" aria-label="Día, fila @(i + 1)">
+                                <option value="">—</option>
+                                @foreach (var dia in ReglasAcademicas.DiasSemana)
+                                {
+                                    <option value="@dia" selected="@(fila.Dia == dia)">@ReglasAcademicas.NombreDia(dia)</option>
+                                }
+                            </select>
+                        </td>
+                        <td><input type="time" name="Horarios[@i].Inicio" value="@fila.Inicio" class="form-control form-control-sm" aria-label="Inicio, fila @(i + 1)" /></td>
+                        <td><input type="time" name="Horarios[@i].Fin" value="@fila.Fin" class="form-control form-control-sm" aria-label="Fin, fila @(i + 1)" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">Guardar grupo</button>
+        @if (esNuevo)
+        {
+            <a asp-action="Index" class="btn btn-outline-primary">Cancelar</a>
+        }
+        else
+        {
+            <a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-primary">Cancelar</a>
+        }
+    </div>
+</form>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

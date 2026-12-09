@@ -1,0 +1,44 @@
+@* Panel principal: datos del usuario y una tarjeta por cada módulo que puede usar. *@
+@model PanelViewModel
+@{
+    ViewData["Title"] = "Panel principal";
+}
+
+<h1 class="titulo-pagina">Panel principal</h1>
+
+<div class="caja-aviso mb-4">
+    <p class="mb-1"><strong>Bienvenida/o, @Model.NombreCompleto.</strong></p>
+    <p class="mb-0 small">
+        Rol: @Model.Rol
+        &nbsp;·&nbsp;
+        Sede(s): @(Model.Sedes.Count > 0 ? string.Join(", ", Model.Sedes) : "sin sede asignada")
+    </p>
+</div>
+
+@if (Model.Modulos.Count == 0)
+{
+    <p>Su rol no tiene módulos habilitados. Comuníquese con la Administradora del sistema.</p>
+}
+else
+{
+    @* Una tarjeta por cada módulo que el rol del usuario puede consultar. *@
+    <div class="row g-3">
+        @foreach (var modulo in Model.Modulos)
+        {
+            var ruta = NavegacionModulos.Ruta(Url, modulo.Clave);
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="tarjeta-modulo h-100">
+                    <h2 class="h6 fw-bold">@modulo.Nombre</h2>
+                    @if (ruta is not null)
+                    {
+                        <a href="@ruta" class="btn btn-primary btn-sm">Abrir</a>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Disponible próximamente</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

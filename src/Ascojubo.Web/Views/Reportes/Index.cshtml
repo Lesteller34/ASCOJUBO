@@ -1,0 +1,197 @@
+﻿@* Reportes consolidados entre sedes con filtros, exportación a CSV e impresión (RF-008). *@
+@model ReportesViewModel
+@{
+    ViewData["Title"] = "Reportes";
+    var r = Model.Reporte;
+
+    // Filtros actuales, para los enlaces de exportación a CSV.
+    var filtros = new Dictionary<string, string>
+    {
+        ["sedeId"] = Model.SedeId?.ToString() ?? "",
+        ["cursoId"] = Model.CursoId?.ToString() ?? "",
+        ["periodoId"] = Model.PeriodoId?.ToString() ?? ""
+    };
+}
+
+<h1 class="titulo-pagina">Reportes consolidados</h1>
+
+@* Encabezado que solo aparece al imprimir *@
+@* Encabezado que solo aparece al imprimir: logo, sistema, filtros aplicados y fecha. *@
+<div class="solo-impresion small">
+    <img src="~/img/logo-ascojubo-96.png" alt="Logo de ASCOJUBO" class="logo-impresion" />
+    ASCOJUBO - Sistema de Gestión · @Model.DescripcionFiltros · Generado el @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+</div>
+
+@* ---- Filtros por sede, curso y período (RF-008) ---- *@
+<form method="get" asp-action="Index" class="row g-2 mb-3 no-imprimir">
+    <div class="col-6 col-md-3">
+        <select name="sedeId" class="form-select form-select-sm" aria-label="Sede">
+            <option value="">Todas las sedes</option>
+            @foreach (var s in Model.Sedes)
+            {
+                <option value="@s.Id" selected="@(Model.SedeId == s.Id)">@s.Nombre</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-3">
+        <select name="cursoId" class="form-select form-select-sm" aria-label="Curso">
+            <option value="">Todos los cursos</option>
+            @foreach (var c in Model.Cursos)
+            {
+                <option value="@c.Id" selected="@(Model.CursoId == c.Id)">@c.Nombre</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="periodoId" class="form-select form-select-sm" aria-label="Período">
+            <option value="">Todos los períodos</option>
+            @foreach (var p in Model.Periodos)
+            {
+                <option value="@p.Value" selected="@(p.Value == Model.PeriodoId?.ToString())">@p.Text</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Aplicar filtros</button>
+        <a asp-action="Index" class="btn btn-link btn-sm">Limpiar</a>
+        <button type="button" class="btn btn-outline-primary btn-sm ms-auto" onclick="window.print()">Imprimir</button>
+    </div>
+</form>
+
+@* ---- 1. Matrícula por sede ---- *@
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-2">1. Matrícula por sede</h2>
+        <a asp-action="Exportar" asp-route-tipo="matricula" asp-all-route-data="filtros" class="btn btn-link btn-sm no-imprimir">Descargar CSV</a>
+    </div>
+    <div class="table-responsive">
+        @* Tabla de resultados. *@
+        <table class="table table-sm align-middle tabla-ascojubo">
+            <thead>
+                <tr>
+                    <th>Sede</th>
+                    <th class="text-center">Grupos</th>
+                    <th class="text-center">Cupo total</th>
+                    <th class="text-center">Matrículas activas</th>
+                    <th class="text-center">Retiradas</th>
+                    <th class="text-center">Aprobadas</th>
+                    <th style="min-width: 160px">Ocupación del cupo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (r.MatriculaPorSede.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Sin datos para estos filtros.</td></tr>
+                }
+                @foreach (var f in r.MatriculaPorSede)
+                {
+                    <tr>
+                        <td>@f.Sede</td>
+                        <td class="text-center">@f.Grupos</td>
+                        <td class="text-center">@f.CupoTotal</td>
+                        <td class="text-center fw-bold">@f.Activas</td>
+                        <td class="text-center">@f.Retiradas</td>
+                        <td class="text-center">@f.Aprobadas</td>
+                        <td>
+                            @* Barra de ocupación: matrículas activas / cupo total *@
+                            <div class="progress" role="progressbar" aria-label="Ocupación de @f.Sede" aria-valuenow="@f.Ocupacion" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar barra-ascojubo" style="width: @(Math.Min(f.Ocupacion, 100))%">@f.Ocupacion %</div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (r.MatriculaPorSede.Count > 1)
+                {
+                    <tr class="fw-bold">
+                        <td>Total</td>
+                        <td class="text-center">@r.MatriculaPorSede.Sum(f => f.Grupos)</td>
+                        <td class="text-center">@r.MatriculaPorSede.Sum(f => f.CupoTotal)</td>
+                        <td class="text-center">@r.MatriculaPorSede.Sum(f => f.Activas)</td>
+                        <td class="text-center">@r.MatriculaPorSede.Sum(f => f.Retiradas)</td>
+                        <td class="text-center">@r.MatriculaPorSede.Sum(f => f.Aprobadas)</td>
+                        <td></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@* ---- 2. Grupos por sede ---- *@
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-2">2. Grupos por sede</h2>
+        <a asp-action="Exportar" asp-route-tipo="grupos" asp-all-route-data="filtros" class="btn btn-link btn-sm no-imprimir">Descargar CSV</a>
+    </div>
+    <div class="table-responsive">
+        @* Tabla de resultados. *@
+        <table class="table table-sm align-middle tabla-ascojubo">
+            <thead>
+                <tr><th>Sede</th><th>Grupo</th><th>Curso</th><th>Período</th><th>Profesor</th><th class="text-center">Matrícula / cupo</th><th>Estado</th></tr>
+            </thead>
+            <tbody>
+                @if (r.Grupos.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Sin grupos para estos filtros.</td></tr>
+                }
+                @foreach (var g in r.Grupos)
+                {
+                    <tr>
+                        <td>@g.Sede</td>
+                        <td>@g.Codigo</td>
+                        <td>@g.Curso</td>
+                        <td>@g.Periodo</td>
+                        <td>@(g.Profesor ?? "Sin asignar")</td>
+                        <td class="text-center">@g.Matriculados / @g.Cupo</td>
+                        <td>@(g.Abierto ? "Abierto" : "Cerrado")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@* ---- 3. Certificados emitidos ---- *@
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-2">3. Certificados emitidos</h2>
+        <a asp-action="Exportar" asp-route-tipo="certificados" asp-all-route-data="filtros" class="btn btn-link btn-sm no-imprimir">Descargar CSV</a>
+    </div>
+    <div class="table-responsive">
+        @* Tabla de resultados. *@
+        <table class="table table-sm align-middle tabla-ascojubo" style="max-width: 700px">
+            <thead><tr><th>Sede</th><th>Curso</th><th class="text-center">Certificados</th></tr></thead>
+            <tbody>
+                @if (r.Certificados.Count == 0)
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-3">Sin certificados para estos filtros.</td></tr>
+                }
+                @foreach (var c in r.Certificados)
+                {
+                    <tr><td>@c.Sede</td><td>@c.Curso</td><td class="text-center">@c.Cantidad</td></tr>
+                }
+                @if (r.Certificados.Count > 1)
+                {
+                    <tr class="fw-bold"><td colspan="2">Total</td><td class="text-center">@r.Certificados.Sum(c => c.Cantidad)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@* ---- Indicador del plan de pruebas: solicitudes con expediente incompleto rechazadas (meta 100 %) ---- *@
+<section class="mb-4">
+    <h2 class="h6 fw-bold mb-2">Indicador: control de expedientes en certificaciones</h2>
+    <div class="row g-3" style="max-width: 900px">
+        <div class="col-6 col-md-3"><div class="tarjeta-modulo text-center"><div class="small text-muted">Solicitudes</div><div class="h4 mb-0">@r.Indicador.Solicitudes</div></div></div>
+        <div class="col-6 col-md-3"><div class="tarjeta-modulo text-center"><div class="small text-muted">Emitidas</div><div class="h4 mb-0">@r.Indicador.Emitidas</div></div></div>
+        <div class="col-6 col-md-3"><div class="tarjeta-modulo text-center"><div class="small text-muted">Con expediente incompleto</div><div class="h4 mb-0">@r.Indicador.Incompletas</div></div></div>
+        <div class="col-6 col-md-3">
+            <div class="tarjeta-modulo text-center">
+                <div class="small text-muted">Incompletas rechazadas</div>
+                <div class="h4 mb-0">@(r.Indicador.PorcentajeRechazoIncompletas is decimal pct ? $"{pct:0.#} %" : "—")</div>
+                <div class="small text-muted">Meta: 100 %</div>
+            </div>
+        </div>
+    </div>
+</section>

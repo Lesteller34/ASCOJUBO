@@ -1,0 +1,10 @@
+@* Pestañas del módulo Certificaciones. La vista indica cuál está activa con ViewData["SeccionCert"]. *@
+@{
+    var seccion = ViewData["SeccionCert"] as string ?? string.Empty;
+    string Clase(string nombre) => nombre == seccion ? "nav-link active" : "nav-link";
+}
+<h1 class="titulo-pagina">Certificaciones</h1>
+<ul class="nav nav-tabs mb-3 menu-admin">
+    <li class="nav-item"><a class="@Clase("Solicitar")" asp-area="" asp-controller="Certificaciones" asp-action="Solicitar">Solicitar certificado</a></li>
+    <li class="nav-item"><a class="@Clase("Historial")" asp-area="" asp-controller="Certificaciones" asp-action="Index">Historial</a></li>
+</ul>

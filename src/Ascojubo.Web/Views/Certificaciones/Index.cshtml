@@ -1,0 +1,92 @@
+@* Historial de certificados emitidos con filtros y descarga del PDF (RF-007). *@
+@model HistorialCertificadosViewModel
+@{
+    ViewData["Title"] = "Historial de certificados";
+    ViewData["SeccionCert"] = "Historial";
+
+    // Valores de los filtros que se conservan al cambiar de página.
+    var ruta = new Dictionary<string, string>
+    {
+        ["buscar"] = Model.Buscar ?? "",
+        ["sedeId"] = Model.SedeId?.ToString() ?? "",
+        ["cursoId"] = Model.CursoId?.ToString() ?? "",
+        ["desde"] = Model.Desde?.ToString("yyyy-MM-dd") ?? "",
+        ["hasta"] = Model.Hasta?.ToString("yyyy-MM-dd") ?? ""
+    };
+}
+
+<partial name="_MenuCertificaciones" />
+
+@* Filtros: se envían por GET, así la dirección conserva la búsqueda. *@
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-3">
+        <input name="buscar" value="@Model.Buscar" class="form-control form-control-sm" placeholder="Estudiante, cédula o número" aria-label="Buscar" />
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="sedeId" class="form-select form-select-sm" aria-label="Sede">
+            <option value="">Todas las sedes</option>
+            @foreach (var s in Model.Sedes)
+            {
+                <option value="@s.Id" selected="@(Model.SedeId == s.Id)">@s.Nombre</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="cursoId" class="form-select form-select-sm" aria-label="Curso">
+            <option value="">Todos los cursos</option>
+            @foreach (var c in Model.Cursos)
+            {
+                <option value="@c.Id" selected="@(Model.CursoId == c.Id)">@c.Nombre</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <input type="date" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" aria-label="Desde" />
+    </div>
+    <div class="col-6 col-md-2">
+        <input type="date" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" aria-label="Hasta" />
+    </div>
+    <div class="col-12 col-md-1 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">Buscar</button>
+    </div>
+</form>
+
+<div class="table-responsive">
+    @* Tabla de resultados. *@
+    <table class="table table-sm table-hover align-middle tabla-ascojubo">
+        <thead>
+            <tr>
+                <th>Número</th>
+                <th>Fecha de emisión</th>
+                <th>Estudiante</th>
+                <th>Curso</th>
+                <th>Sede</th>
+                <th class="text-center">Nota final</th>
+                <th>Emitido por</th>
+                <th class="text-end">PDF</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Resultado.Items.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-3">No hay certificados con esos filtros.</td></tr>
+            }
+            @foreach (var c in Model.Resultado.Items)
+            {
+                <tr>
+                    <td>@c.Consecutivo</td>
+                    <td class="text-nowrap">@c.FechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@c.NombreEstudiante<br /><span class="small text-muted">@c.Cedula</span></td>
+                    <td>@c.Curso<br /><span class="small text-muted">@c.Periodo</span></td>
+                    <td>@c.Sede</td>
+                    <td class="text-center">@c.NotaFinal.ToString("0.##")</td>
+                    <td class="small">@(c.EmitidoPor ?? "—")</td>
+                    <td class="text-end"><a asp-action="Descargar" asp-route-id="@c.Id" class="btn btn-outline-primary btn-sm">Descargar</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@* Paginación (conserva los filtros). *@
+<partial name="_Paginacion" model="new PaginacionViewModel { NumeroPagina = Model.Resultado.NumeroPagina, TotalPaginas = Model.Resultado.TotalPaginas, Total = Model.Resultado.Total, Ruta = ruta }" />

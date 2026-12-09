@@ -1,0 +1,110 @@
+@* Formulario para registrar o editar un profesor (RF-002): datos, máximo de grupos, sedes, cursos y cuenta Docente. *@
+@model ProfesorFormViewModel
+@{
+    var esNuevo = Model.Id is null;
+    ViewData["Title"] = esNuevo ? "Registrar profesor" : "Editar profesor";
+}
+
+<h1 class="titulo-pagina">Profesores</h1>
+<h2 class="h5 mb-3">@ViewData["Title"]</h2>
+
+@* Formulario: crea un registro nuevo o guarda los cambios, según haya Id. *@
+<form asp-action="@(esNuevo ? "Crear" : "Editar")" asp-route-id="@Model.Id" method="post" style="max-width: 760px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+    <div class="row g-3">
+        <div class="col-12 col-sm-5">
+            <label asp-for="Cedula" class="form-label small"></label>
+            <input asp-for="Cedula" class="form-control" autofocus />
+            <span asp-validation-for="Cedula" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-7">
+            <label asp-for="NombreCompleto" class="form-label small"></label>
+            <input asp-for="NombreCompleto" class="form-control" />
+            <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-sm-6">
+            <label asp-for="Correo" class="form-label small"></label>
+            <input asp-for="Correo" class="form-control" />
+            <span asp-validation-for="Correo" class="text-danger small"></span>
+        </div>
+        <div class="col-6 col-sm-3">
+            <label asp-for="Telefono" class="form-label small"></label>
+            <input asp-for="Telefono" class="form-control" inputmode="tel" />
+            <span asp-validation-for="Telefono" class="text-danger small"></span>
+        </div>
+        <div class="col-6 col-sm-3">
+            <label asp-for="MaxGrupos" class="form-label small"></label>
+            <input asp-for="MaxGrupos" class="form-control" type="number" min="1" max="20" />
+            <span asp-validation-for="MaxGrupos" class="text-danger small"></span>
+        </div>
+
+        <div class="col-12">
+            <fieldset>
+                @* Sedes donde trabaja el profesor (al menos una). *@
+                <legend class="form-label small mb-1">Sede(s) donde imparte (al menos una)</legend>
+                @foreach (var s in Model.SedesDisponibles)
+                {
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="SedeIds" value="@s.Id" id="sede-@s.Id"
+                               checked="@Model.SedeIds.Contains(s.Id)" />
+                        <label class="form-check-label" for="sede-@s.Id">@s.Nombre</label>
+                    </div>
+                }
+            </fieldset>
+        </div>
+
+        <div class="col-12">
+            <fieldset>
+                @* Cursos que puede impartir (al menos uno). *@
+                <legend class="form-label small mb-1">Cursos que imparte (al menos uno)</legend>
+                @if (Model.CursosDisponibles.Count == 0)
+                {
+                    <div class="alert alert-warning small mb-0">
+                        No hay cursos activos. Primero registre los cursos en el módulo «Cursos y grupos».
+                    </div>
+                }
+                <div class="row row-cols-1 row-cols-md-2 g-1">
+                    @foreach (var c in Model.CursosDisponibles)
+                    {
+                        <div class="col">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="CursoIds" value="@c.Id" id="curso-@c.Id"
+                                       checked="@Model.CursoIds.Contains(c.Id)" />
+                                <label class="form-check-label small" for="curso-@c.Id">@c.Codigo — @c.Nombre</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="col-12 col-sm-8">
+            <label asp-for="UsuarioId" class="form-label small"></label>
+            <select asp-for="UsuarioId" asp-items="Model.CuentasDocentes" class="form-select">
+                <option value="">Sin cuenta en el sistema</option>
+            </select>
+            <div class="form-text">
+                Vincule la cuenta con rol Docente para que el profesor consulte sus grupos.
+                Las cuentas se crean en el módulo Administrador.
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">@(esNuevo ? "Registrar" : "Guardar cambios")</button>
+        @if (esNuevo)
+        {
+            <a asp-action="Index" class="btn btn-outline-primary">Cancelar</a>
+        }
+        else
+        {
+            <a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-primary">Cancelar</a>
+        }
+    </div>
+</form>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

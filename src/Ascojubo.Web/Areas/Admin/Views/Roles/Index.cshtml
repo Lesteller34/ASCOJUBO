@@ -1,0 +1,72 @@
+@* Lista de roles con su alcance por sede y cantidad de usuarios. *@
+@model List<RolListaItem>
+@{
+    ViewData["Title"] = "Roles y permisos";
+    ViewData["SeccionAdmin"] = "Roles";
+}
+
+<partial name="_MenuAdmin" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">Roles y permisos</h2>
+    <a asp-action="Crear" class="btn btn-primary btn-sm">+ Nuevo rol</a>
+</div>
+
+<div class="table-responsive">
+    @* Tabla de resultados. *@
+    <table class="table table-sm table-hover align-middle tabla-ascojubo">
+        <thead>
+            <tr>
+                <th>Rol</th>
+                <th>Descripción</th>
+                <th>Consulta</th>
+                <th>Modificación</th>
+                <th class="text-center">Una sede</th>
+                <th class="text-center">Usuarios</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>
+                        @r.Nombre
+                        @if (r.EsDelSistema)
+                        {
+                            <span class="badge bg-secondary">Sistema</span>
+                        }
+                    </td>
+                    <td class="small">@r.Descripcion</td>
+                    <td class="small">@r.AlcanceLectura.Texto()</td>
+                    <td class="small">@r.AlcanceEscritura.Texto()</td>
+                    <td class="text-center">@(r.SedeUnica ? "Sí" : "No")</td>
+                    <td class="text-center">
+                        <a asp-controller="Usuarios" asp-action="PorRol" asp-route-rolId="@r.Id">@r.CantidadUsuarios</a>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Editar" asp-route-id="@r.Id" class="btn btn-outline-primary btn-sm">
+                            @(r.EsDelSistema ? "Ver" : "Editar permisos")
+                        </a>
+                        @if (!r.EsDelSistema)
+                        {
+                            @* Botón para eliminar (pide confirmación). *@
+                            <form asp-action="Eliminar" method="post" class="d-inline"
+                                  data-confirmar="¿Eliminar el rol «@r.Nombre»? Esta acción no se puede deshacer.">
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm"
+                                        title="@(r.CantidadUsuarios > 0 ? "No se puede eliminar: tiene usuarios asignados" : "Eliminar rol")">
+                                    Eliminar
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">
+    Un rol con usuarios asignados no se puede eliminar. El rol «Administradora del sistema» es protegido:
+    siempre tiene acceso total y es el único con acceso al módulo Administrador.
+</p>

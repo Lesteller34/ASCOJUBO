@@ -1,0 +1,114 @@
+@* Catálogo de cursos con filtros por texto, tipo y estado; acciones según permisos. *@
+@model CursosIndexViewModel
+@{
+    ViewData["Title"] = "Cursos";
+    ViewData["SeccionCursos"] = "Cursos";
+}
+
+<partial name="_MenuCursos" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">Catálogo de cursos</h2>
+    @if (Model.PuedeCrear)
+    {
+        <a asp-action="Crear" class="btn btn-primary btn-sm">+ Nuevo curso</a>
+    }
+</div>
+
+@* Filtros: se envían por GET, así la dirección conserva la búsqueda. *@
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-5">
+        <input name="buscar" value="@Model.Buscar" class="form-control form-control-sm" placeholder="Buscar por código o nombre" aria-label="Buscar" />
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="tipo" class="form-select form-select-sm" aria-label="Tipo">
+            <option value="">Todos los tipos</option>
+            @foreach (var t in Enum.GetValues<TipoCurso>())
+            {
+                <option value="@t" selected="@(Model.Tipo == t)">@t.Texto()</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="estado" class="form-select form-select-sm" aria-label="Estado">
+            <option value="activos" selected="@(Model.Estado == "activos")">Activos</option>
+            <option value="inactivos" selected="@(Model.Estado == "inactivos")">Inactivos</option>
+            <option value="todos" selected="@(Model.Estado == "todos")">Todos</option>
+        </select>
+    </div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">Buscar</button>
+        <a asp-action="Index" class="btn btn-link btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    @* Tabla de resultados. *@
+    <table class="table table-sm table-hover align-middle tabla-ascojubo">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Curso</th>
+                <th>Tipo</th>
+                <th class="text-center">Nota mínima</th>
+                <th class="text-center">Profesores</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Cursos.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-3">No hay cursos con esos filtros.</td></tr>
+            }
+            @foreach (var c in Model.Cursos)
+            {
+                <tr>
+                    <td>@c.Codigo</td>
+                    <td><a asp-action="Detalle" asp-route-id="@c.Id">@c.Nombre</a></td>
+                    <td>@c.Tipo.Texto()</td>
+                    <td class="text-center">@c.NotaMinima.ToString("0.##")</td>
+                    <td class="text-center">
+                        <a asp-controller="Profesores" asp-action="Index" asp-route-cursoId="@c.Id">@c.CantidadProfesores</a>
+                    </td>
+                    <td>
+                        @if (c.Activo)
+                        {
+                            <span class="badge bg-success">Activo</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactivo</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Detalle" asp-route-id="@c.Id" class="btn btn-outline-primary btn-sm">Ver</a>
+                        @if (Model.PuedeEditar)
+                        {
+                            <a asp-action="Editar" asp-route-id="@c.Id" class="btn btn-outline-primary btn-sm">Editar</a>
+                        }
+                        @if (c.Activo && Model.PuedeDesactivar)
+                        {
+                            @* Botón para desactivar (pide confirmación cuando aplica). *@
+                            <form asp-action="Desactivar" asp-route-id="@c.Id" method="post" class="d-inline"
+                                  data-confirmar="¿Desactivar el curso @c.Codigo? Dejará de ofrecerse, pero conserva su historial.">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
+                            </form>
+                        }
+                        @if (!c.Activo && Model.PuedeEditar)
+                        {
+                            @* Botón para volver a activar. *@
+                            <form asp-action="Activar" asp-route-id="@c.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Activar</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">
+    @Model.Cursos.Count curso(s). El catálogo es común a las tres sedes; solo lo modifican los roles con alcance en todas las sedes.
+    En «Ver» se definen las materias de cada curso y sus requisitos previos.
+</p>

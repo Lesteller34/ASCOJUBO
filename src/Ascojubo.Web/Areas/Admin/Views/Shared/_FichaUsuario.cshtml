@@ -1,0 +1,29 @@
+@* Ficha resumida de un usuario (rol, sedes y estado) que acompaña a los formularios de administración. *@
+@model UsuarioDetalle
+<div class="caja-aviso mb-3">
+    <div class="row small g-2">
+        <div class="col-12 col-md-6"><strong>Nombre:</strong> @Model.NombreCompleto</div>
+        <div class="col-12 col-md-6"><strong>Usuario:</strong> @Model.Correo</div>
+        <div class="col-12 col-md-6"><strong>Rol actual:</strong> @Model.Rol</div>
+        <div class="col-12 col-md-6"><strong>Sede(s):</strong> @(string.IsNullOrEmpty(Model.Sedes) ? "Ninguna" : Model.Sedes)</div>
+        <div class="col-12">
+            <strong>Estado:</strong>
+            @if (Model.Activo)
+            {
+                <span class="badge bg-success">Activo</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Inactivo</span>
+            }
+            @if (Model.Bloqueado)
+            {
+                <span class="badge bg-warning text-dark">Bloqueado por intentos fallidos</span>
+            }
+            @if (Model.DebeCambiarContrasena)
+            {
+                <span class="badge bg-info text-dark">Con contraseña temporal</span>
+            }
+        </div>
+    </div>
+</div>

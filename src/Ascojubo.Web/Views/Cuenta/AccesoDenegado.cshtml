@@ -1,0 +1,16 @@
+@* Mensaje cuando el usuario no tiene permiso para la acción que intentó. *@
+@{
+    ViewData["Title"] = "Acceso denegado";
+}
+
+<h1 class="titulo-pagina">Acceso denegado</h1>
+
+<div class="tarjeta-centrada tarjeta-ancha">
+    <div class="caja-aviso">
+        <p class="mb-0">
+            Su rol no tiene permiso para esta función. Si cree que es un error,
+            comuníquese con la Administradora del sistema.
+        </p>
+    </div>
+    <a asp-area="" asp-controller="Panel" asp-action="Index" class="btn btn-primary mt-4">Volver al panel</a>
+</div>

@@ -1,0 +1,77 @@
+@* Edición del nombre y el correo de un usuario, y activación o desactivación de la cuenta. *@
+@model UsuarioEditarViewModel
+@{
+    ViewData["Title"] = "Editar usuario";
+    ViewData["SeccionAdmin"] = "Usuarios";
+    var detalle = Model.Detalle!;
+}
+
+<partial name="_MenuAdmin" />
+
+<h2 class="h5 mb-3">Editar usuario</h2>
+
+<partial name="_FichaUsuario" model="detalle" />
+
+<div class="row g-4">
+    <div class="col-12 col-lg-6">
+        <form asp-action="Editar" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="NombreCompleto" class="form-label small"></label>
+                <input asp-for="NombreCompleto" class="form-control" />
+                <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Correo" class="form-label small"></label>
+                <input asp-for="Correo" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Correo" class="text-danger small"></span>
+                <div class="form-text">Si cambia el correo, el usuario debe ingresar con el correo nuevo.</div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Guardar datos</button>
+                <a asp-action="Index" class="btn btn-outline-primary">Volver</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="tarjeta-modulo">
+            @* Activar o desactivar la cuenta. *@
+            <h3 class="h6 fw-bold">Otras acciones</h3>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <a asp-action="AsignarRolSede" asp-route-id="@detalle.Id" class="btn btn-outline-primary btn-sm">Asignar rol y sede</a>
+                <a asp-action="Restablecer" asp-route-id="@detalle.Id" class="btn btn-outline-primary btn-sm">Restablecer contraseña</a>
+            </div>
+
+            @if (detalle.Activo)
+            {
+                @* Botón para activar o desactivar la cuenta. *@
+                <form asp-action="CambiarEstado" method="post"
+                      data-confirmar="¿Desactivar a @detalle.NombreCompleto? No podrá iniciar sesión hasta que se active de nuevo.">
+                    <input type="hidden" name="id" value="@detalle.Id" />
+                    <input type="hidden" name="activo" value="false" />
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar usuario</button>
+                </form>
+            }
+            else
+            {
+                @* Botón para activar o desactivar la cuenta. *@
+                <form asp-action="CambiarEstado" method="post">
+                    <input type="hidden" name="id" value="@detalle.Id" />
+                    <input type="hidden" name="activo" value="true" />
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Activar usuario</button>
+                </form>
+            }
+            <p class="small text-muted mt-2 mb-0">Los usuarios no se eliminan: se desactivan y conservan su historial.</p>
+        </div>
+    </div>
+</div>
+
+@* Validación en el navegador; el servidor vuelve a validar todo al guardar. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

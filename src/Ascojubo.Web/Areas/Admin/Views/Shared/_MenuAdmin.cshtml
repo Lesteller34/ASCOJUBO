@@ -1,0 +1,14 @@
+@* Pestañas del módulo Administrador: Usuarios, Roles y permisos, Bitácora. *@
+@{
+    var seccion = ViewData["SeccionAdmin"] as string ?? string.Empty;
+    string Clase(string nombre) => nombre == seccion ? "nav-link active" : "nav-link";
+}
+<h1 class="titulo-pagina">Módulo Administrador</h1>
+<ul class="nav nav-tabs mb-3 menu-admin">
+    <li class="nav-item"><a class="@Clase("Usuarios")" asp-area="Admin" asp-controller="Usuarios" asp-action="Index">Usuarios</a></li>
+    <li class="nav-item"><a class="@Clase("AsignarRolSede")" asp-area="Admin" asp-controller="Usuarios" asp-action="AsignarRolSede">Asignar rol y sede</a></li>
+    <li class="nav-item"><a class="@Clase("Roles")" asp-area="Admin" asp-controller="Roles" asp-action="Index">Roles y permisos</a></li>
+    <li class="nav-item"><a class="@Clase("PorRol")" asp-area="Admin" asp-controller="Usuarios" asp-action="PorRol">Usuarios por rol</a></li>
+    <li class="nav-item"><a class="@Clase("Restablecer")" asp-area="Admin" asp-controller="Usuarios" asp-action="Restablecer">Restablecer contraseña</a></li>
+    <li class="nav-item"><a class="@Clase("Bitacora")" asp-area="Admin" asp-controller="Bitacora" asp-action="Index">Bitácora</a></li>
+</ul>

@@ -1,0 +1,112 @@
+﻿@* Diseño general: encabezado azul con logo y menú según permisos, mensajes, modal de confirmación y pie. *@
+@inject Ascojubo.Web.Services.IPermisoService Permisos
+@inject IConfiguration Configuracion
+@{
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var debeCambiar = User.HasClaim(ClaimsAscojubo.DebeCambiarContrasena, "true");
+    IReadOnlyList<Modulo> modulos = autenticado && !debeCambiar
+        ? await Permisos.ModulosVisiblesAsync()
+        : Array.Empty<Modulo>();
+    var nombre = User.FindFirstValue(ClaimsAscojubo.NombreCompleto) ?? User.Identity?.Name;
+    var minutos = Configuracion.GetValue("Seguridad:MinutosInactividad", 20);
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ASCOJUBO</title>
+    @* Ícono de la pestaña del navegador (logo de ASCOJUBO). *@
+    <link rel="icon" href="~/favicon.ico" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body data-minutos-inactividad="@(autenticado ? minutos : 0)" data-url-expirada="@Url.Action("Login", "Cuenta", new { area = "", expirada = true })">
+    <header class="encabezado">
+        <nav class="navbar navbar-expand-lg navbar-dark">
+            <div class="container-fluid">
+                @* Marca: logo circular + nombre del sistema; lleva al panel principal. *@
+                <a class="navbar-brand fw-bold d-flex align-items-center" asp-area="" asp-controller="Panel" asp-action="Index">
+                    <img src="~/img/logo-ascojubo-96.png" asp-append-version="true" alt="Logo de ASCOJUBO" class="logo-encabezado me-2" />
+                    ASCOJUBO - Sistema de Gestión
+                </a>
+                @if (autenticado)
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
+                            aria-controls="menuPrincipal" aria-expanded="false" aria-label="Mostrar menú">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="menuPrincipal">
+                        <ul class="navbar-nav me-auto">
+                            @if (!debeCambiar)
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Panel" asp-action="Index">Panel</a></li>
+                                @foreach (var modulo in modulos)
+                                {
+                                    var ruta = NavegacionModulos.Ruta(Url, modulo.Clave);
+                                    <li class="nav-item">
+                                        @if (ruta is not null)
+                                        {
+                                            <a class="nav-link" href="@ruta">@modulo.Nombre</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="nav-link disabled" title="Disponible próximamente">@modulo.Nombre</span>
+                                        }
+                                    </li>
+                                }
+                            }
+                        </ul>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-white small">@nombre</span>
+                            <form asp-area="" asp-controller="Cuenta" asp-action="Logout" method="post" class="m-0">
+                                <button type="submit" class="btn btn-sm btn-light">Cerrar sesión</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main class="container-fluid contenido py-3" role="main">
+        @if (TempData["Exito"] is string exito)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @exito
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @error
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        }
+        @RenderBody()
+    </main>
+
+    @* Confirmación para acciones delicadas: el formulario lleva data-confirmar="mensaje". *@
+    <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="modalConfirmarTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h6 fw-bold" id="modalConfirmarTitulo">Confirmar acción</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" data-accion="aceptar">Sí, continuar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

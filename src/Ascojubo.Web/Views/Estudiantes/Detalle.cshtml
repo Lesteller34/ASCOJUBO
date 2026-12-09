@@ -1,0 +1,144 @@
+@* Ficha del estudiante con sus matrículas, matrícula en un grupo, baja y reactivación. *@
+@model EstudianteDetalleViewModel
+@{
+    var d = Model.Detalle;
+    ViewData["Title"] = d.NombreCompleto;
+}
+
+<h1 class="titulo-pagina">Estudiantes</h1>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">
+        @d.NombreCompleto
+        @if (d.Activo)
+        {
+            <span class="badge bg-success align-middle">Activo</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary align-middle">Dado de baja</span>
+        }
+    </h2>
+    <div class="d-flex gap-2">
+        @if (Model.PuedeEditar)
+        {
+            <a asp-action="Editar" asp-route-id="@d.Id" class="btn btn-primary btn-sm">Editar</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-primary btn-sm">Volver a la lista</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <dl class="row small caja-aviso mx-0">
+            <dt class="col-sm-4">Cédula</dt>
+            <dd class="col-sm-8">@d.Cedula</dd>
+            <dt class="col-sm-4">Sede</dt>
+            <dd class="col-sm-8">@d.Sede</dd>
+            <dt class="col-sm-4">Correo</dt>
+            <dd class="col-sm-8">@(d.Correo ?? "—")</dd>
+            <dt class="col-sm-4">Teléfono</dt>
+            <dd class="col-sm-8">@(d.Telefono ?? "—")</dd>
+            <dt class="col-sm-4">Autorización de datos</dt>
+            <dd class="col-sm-8">
+                @(d.ConsentimientoDatos ? $"Sí, registrada el {d.FechaConsentimiento:dd/MM/yyyy}" : "No registrada")
+            </dd>
+            <dt class="col-sm-4">Registrado</dt>
+            <dd class="col-sm-8">@d.FechaRegistro.ToString("dd/MM/yyyy HH:mm") @(d.RegistradoPor is null ? "" : $"por {d.RegistradoPor}")</dd>
+            @if (!d.Activo)
+            {
+                <dt class="col-sm-4">Baja</dt>
+                <dd class="col-sm-8">
+                    @d.FechaBaja?.ToString("dd/MM/yyyy HH:mm") @(d.BajaPor is null ? "" : $"por {d.BajaPor}")<br />
+                    Motivo: @d.MotivoBaja
+                </dd>
+            }
+        </dl>
+        @* ---- Matrículas del estudiante (historial académico) ---- *@
+        <h3 class="h6 fw-bold mt-2">Cursos y grupos</h3>
+        @if (Model.Matriculas.Count == 0)
+        {
+            <p class="small text-muted">Sin matrículas.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* Tabla de resultados. *@
+                <table class="table table-sm align-middle tabla-ascojubo">
+                    <thead>
+                        <tr><th>Período</th><th>Curso</th><th>Grupo</th><th>Sede</th><th class="text-center">Notas</th><th>Estado</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.Matriculas)
+                        {
+                            <tr>
+                                <td>@m.Periodo</td>
+                                <td>@m.Curso</td>
+                                <td><a asp-controller="Grupos" asp-action="Detalle" asp-route-id="@m.GrupoId">@m.Grupo</a></td>
+                                <td class="small">@m.Sede</td>
+                                <td class="text-center small">@m.NotasRegistradas / @m.TotalMaterias</td>
+                                <td>
+                                    @if (m.Estado == EstadoMatricula.Retirada)
+                                    {
+                                        <span class="badge bg-secondary">Retirada</span>
+                                    }
+                                    else if (m.Aprobado)
+                                    {
+                                        <span class="badge bg-success">Aprobado</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">Cursando</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="col-12 col-lg-5">
+        @* ---- RF-006 desde la ficha: elegir un grupo abierto con cupo ---- *@
+        @if (Model.PuedeMatricular)
+        {
+            <div class="tarjeta-modulo mb-3">
+                <h3 class="h6 fw-bold">Matricular en un grupo</h3>
+                @if (Model.GruposDisponibles.Count == 0)
+                {
+                    <p class="small text-muted mb-0">No hay grupos abiertos con cupo disponibles para este estudiante.</p>
+                }
+                else
+                {
+                    <form asp-action="Matricular" asp-route-id="@d.Id" method="post">
+                        <select name="grupoId" asp-items="Model.GruposDisponibles" class="form-select form-select-sm mb-2" aria-label="Grupo"></select>
+                        <button type="submit" class="btn btn-primary btn-sm">Matricular</button>
+                    </form>
+                    <p class="small text-muted mt-2 mb-0">Se validan el cupo y los requisitos previos del curso.</p>
+                }
+            </div>
+        }
+        @if (Model.PuedeDarDeBaja)
+        {
+            <div class="tarjeta-modulo">
+                <h3 class="h6 fw-bold">Dar de baja</h3>
+                <form asp-action="DarDeBaja" asp-route-id="@d.Id" method="post"
+                      data-confirmar="¿Dar de baja a @d.NombreCompleto? Se retirarán sus matrículas activas; su historial se conserva y se puede reactivar.">
+                    <label for="motivo" class="form-label small">Motivo</label>
+                    <textarea id="motivo" name="motivo" class="form-control mb-2" rows="2" maxlength="250" required></textarea>
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Dar de baja</button>
+                </form>
+            </div>
+        }
+        @if (Model.PuedeReactivar)
+        {
+            <div class="tarjeta-modulo">
+                <h3 class="h6 fw-bold">Reactivar</h3>
+                <form asp-action="Reactivar" asp-route-id="@d.Id" method="post">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Reactivar estudiante</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

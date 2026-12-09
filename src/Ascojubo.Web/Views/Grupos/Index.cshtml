@@ -1,0 +1,131 @@
+@* Lista paginada de grupos con filtros; el Docente ve solo sus grupos. *@
+@model GruposIndexViewModel
+@{
+    ViewData["Title"] = "Grupos";
+    ViewData["SeccionCursos"] = "Grupos";
+
+    // Valores de los filtros que se conservan al cambiar de página.
+    var ruta = new Dictionary<string, string>
+    {
+        ["buscar"] = Model.Buscar ?? "",
+        ["periodoId"] = Model.PeriodoId?.ToString() ?? "",
+        ["sedeId"] = Model.SedeId?.ToString() ?? "",
+        ["cursoId"] = Model.CursoId?.ToString() ?? "",
+        ["estado"] = Model.Estado
+    };
+}
+
+<partial name="_MenuCursos" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">@(Model.EsDocente ? "Mis grupos" : "Grupos por período")</h2>
+    @if (Model.PuedeCrear)
+    {
+        <a asp-action="Crear" class="btn btn-primary btn-sm">+ Nuevo grupo</a>
+    }
+</div>
+
+@if (Model.EsDocente)
+{
+    <p class="small text-muted">Se muestran solo los grupos que tiene asignados como profesor.</p>
+}
+
+@* Filtros (formulario GET: la búsqueda queda en la dirección y se puede compartir o recargar) *@
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-3">
+        <input name="buscar" value="@Model.Buscar" class="form-control form-control-sm" placeholder="Código o curso" aria-label="Buscar" />
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="periodoId" class="form-select form-select-sm" aria-label="Período">
+            <option value="">Todos los períodos</option>
+            @foreach (var p in Model.Periodos)
+            {
+                <option value="@p.Value" selected="@(p.Value == Model.PeriodoId?.ToString())">@p.Text</option>
+            }
+        </select>
+    </div>
+    @if (Model.Sedes.Count > 0)
+    {
+        <div class="col-6 col-md-2">
+            <select name="sedeId" class="form-select form-select-sm" aria-label="Sede">
+                <option value="">Todas las sedes</option>
+                @foreach (var s in Model.Sedes)
+                {
+                    <option value="@s.Id" selected="@(Model.SedeId == s.Id)">@s.Nombre</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="col-6 col-md-2">
+        <select name="cursoId" class="form-select form-select-sm" aria-label="Curso">
+            <option value="">Todos los cursos</option>
+            @foreach (var c in Model.Cursos)
+            {
+                <option value="@c.Id" selected="@(Model.CursoId == c.Id)">@c.Nombre</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-1">
+        <select name="estado" class="form-select form-select-sm" aria-label="Estado">
+            <option value="abiertos" selected="@(Model.Estado == "abiertos")">Abiertos</option>
+            <option value="cerrados" selected="@(Model.Estado == "cerrados")">Cerrados</option>
+            <option value="todos" selected="@(Model.Estado == "todos")">Todos</option>
+        </select>
+    </div>
+    <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary btn-sm flex-fill">Buscar</button>
+        <a asp-action="Index" class="btn btn-link btn-sm">Limpiar</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    @* Tabla de resultados. *@
+    <table class="table table-sm table-hover align-middle tabla-ascojubo">
+        <thead>
+            <tr>
+                <th>Grupo</th>
+                <th>Curso</th>
+                <th>Sede</th>
+                <th>Período</th>
+                <th>Profesor</th>
+                <th>Horario</th>
+                <th class="text-center">Matrícula / cupo</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Resultado.Items.Count == 0)
+            {
+                <tr><td colspan="8" class="text-center text-muted py-3">No se encontraron grupos.</td></tr>
+            }
+            @foreach (var g in Model.Resultado.Items)
+            {
+                <tr>
+                    <td>
+                        <a asp-action="Detalle" asp-route-id="@g.Id">@g.Codigo</a>
+                        @if (!g.Abierto)
+                        {
+                            <span class="badge bg-secondary">Cerrado</span>
+                        }
+                    </td>
+                    <td>@g.Curso</td>
+                    <td>@g.Sede</td>
+                    <td>@g.Periodo</td>
+                    <td>@(g.Profesor ?? "Sin asignar")</td>
+                    <td class="small">@g.Horario</td>
+                    <td class="text-center">
+                        @* Verde con espacio, rojo cuando el grupo está lleno *@
+                        <span class="badge @(g.Matriculados >= g.CupoMaximo ? "bg-danger" : "bg-success")">@g.Matriculados / @g.CupoMaximo</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Detalle" asp-route-id="@g.Id" class="btn btn-outline-primary btn-sm">Ver</a>
+                        <a asp-action="Notas" asp-route-id="@g.Id" class="btn btn-outline-primary btn-sm">Notas</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@* Paginación (conserva los filtros). *@
+<partial name="_Paginacion" model="new PaginacionViewModel { NumeroPagina = Model.Resultado.NumeroPagina, TotalPaginas = Model.Resultado.TotalPaginas, Total = Model.Resultado.Total, Ruta = ruta }" />

@@ -1,0 +1,226 @@
+﻿/* ASCOJUBO - Sistema de Gestión. Estilo de los prototipos aprobados. */
+:root {
+    --azul-ascojubo: #1F6FB2;
+    --azul-oscuro: #185a91;
+    --gris-titulo: #555b61;
+    --gris-borde: #e2e5e8;
+    --fondo-aviso: #f3f6f9;
+}
+
+html {
+    font-size: 15px;
+}
+
+body {
+    background-color: #fff;
+    color: #333;
+}
+
+/* Encabezado azul */
+.encabezado .navbar {
+    background-color: var(--azul-ascojubo);
+}
+
+.encabezado .navbar-brand {
+    font-size: 1.25rem;
+}
+
+/* Logo circular del encabezado: fondo blanco para que resalte sobre el azul. */
+.logo-encabezado {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #fff;
+}
+
+/* Logo pequeño del encabezado impreso de los reportes. */
+.logo-impresion {
+    width: 48px;
+    height: 48px;
+    margin-right: .5rem;
+    vertical-align: middle;
+}
+
+/* Logo grande de la pantalla de inicio de sesión. */
+.logo-login {
+    width: 140px;
+    height: 140px;
+}
+
+/* Letras del menú en blanco (se usa un selector más específico que el de Bootstrap). */
+.encabezado .navbar .navbar-nav .nav-link,
+.encabezado .navbar .navbar-brand,
+.encabezado .navbar .navbar-text {
+    color: #fff;
+}
+
+.encabezado .navbar .navbar-nav .nav-link:hover,
+.encabezado .navbar .navbar-nav .nav-link:focus,
+.encabezado .navbar .navbar-nav .nav-link.active {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.encabezado .navbar .navbar-nav .nav-link.disabled {
+    color: rgba(255, 255, 255, .75);
+}
+
+/* Título de cada pantalla, con línea inferior */
+.titulo-pagina {
+    color: var(--gris-titulo);
+    font-size: 1.5rem;
+    font-weight: 700;
+    padding-bottom: .5rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 2px solid var(--gris-borde);
+}
+
+/* Botones en el azul institucional */
+.btn-primary {
+    --bs-btn-bg: var(--azul-ascojubo);
+    --bs-btn-border-color: var(--azul-ascojubo);
+    --bs-btn-hover-bg: var(--azul-oscuro);
+    --bs-btn-hover-border-color: var(--azul-oscuro);
+    --bs-btn-active-bg: var(--azul-oscuro);
+    --bs-btn-active-border-color: var(--azul-oscuro);
+    background-color: var(--azul-ascojubo);
+    border-color: var(--azul-ascojubo);
+    font-weight: 600;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--azul-oscuro);
+    border-color: var(--azul-oscuro);
+}
+
+.btn-outline-primary {
+    color: var(--azul-ascojubo);
+    border-color: var(--azul-ascojubo);
+    font-weight: 600;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--azul-ascojubo);
+    border-color: var(--azul-ascojubo);
+    color: #fff;
+}
+
+a,
+.btn-link,
+.enlace-fuerte {
+    color: var(--azul-ascojubo);
+}
+
+.enlace-fuerte {
+    font-weight: 600;
+}
+
+/* Tablas con encabezado azul */
+.tabla-ascojubo thead th {
+    background-color: var(--azul-ascojubo);
+    color: #fff;
+    font-weight: 600;
+    border-color: var(--azul-ascojubo);
+}
+
+/* Tarjetas y cajas */
+.tarjeta-centrada {
+    max-width: 380px;
+    margin: 1.5rem auto;
+    padding: 1.75rem;
+    border: 1px solid var(--gris-borde);
+    background: #fff;
+}
+
+.tarjeta-centrada.tarjeta-ancha {
+    max-width: 560px;
+    border: 0;
+    padding: 0;
+}
+
+.caja-aviso {
+    background: var(--fondo-aviso);
+    border: 1px solid var(--gris-borde);
+    padding: 1.25rem 1.5rem;
+}
+
+.tarjeta-modulo {
+    border: 1px solid var(--gris-borde);
+    border-top: 4px solid var(--azul-ascojubo);
+    padding: 1rem 1.25rem;
+    background: #fff;
+}
+
+/* Lista de requisitos de contraseña */
+.requisitos li::before {
+    content: "○ ";
+    color: #999;
+}
+
+.requisitos li.cumple::before {
+    content: "✔ ";
+    color: #198754;
+}
+
+.contenido {
+    max-width: 1200px;
+}
+
+/* Foco visible para teclado (usabilidad) */
+.btn:focus,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    box-shadow: 0 0 0 .2rem rgba(31, 111, 178, .35);
+}
+
+/* Pestañas del módulo Administrador */
+.menu-admin .nav-link {
+    color: var(--azul-ascojubo);
+    font-weight: 600;
+}
+
+.menu-admin .nav-link.active {
+    color: var(--gris-titulo);
+}
+
+/* Matriz de permisos */
+.matriz-permisos td,
+.matriz-permisos th {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.matriz-permisos td:first-child,
+.matriz-permisos th:first-child {
+    text-align: left;
+}
+
+/* Barra de ocupación de los reportes */
+.barra-ascojubo {
+    background-color: var(--azul-ascojubo);
+}
+
+/* Impresión de reportes: se ocultan el menú, los filtros y los botones */
+.solo-impresion {
+    display: none;
+}
+
+@media print {
+    .encabezado,
+    .no-imprimir,
+    .alert {
+        display: none !important;
+    }
+
+    .solo-impresion {
+        display: block;
+    }
+
+    .tabla-ascojubo thead th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
