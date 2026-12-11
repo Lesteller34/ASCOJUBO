@@ -1,0 +1,2 @@
+# Configuración de producción con secretos (solo se sube al servidor, nunca a GitHub)
+appsettings.Production.json

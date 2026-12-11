@@ -123,9 +123,20 @@ PdfSharp.Fonts.GlobalFontSettings.UseWindowsFontsUnderWindows = true;
 var app = builder.Build();
 
 // ---------- Datos semilla ----------
+// Si la base de datos no está disponible o falta configuración, se registra el error y la aplicación
+// arranca igual (en lugar de caerse con el error 500.30 de IIS sin ninguna explicación).
 using (var alcance = app.Services.CreateScope())
 {
-    await alcance.ServiceProvider.GetRequiredService<InicializadorDatos>().EjecutarAsync();
+    try
+    {
+        // Crea o actualiza las tablas aplicando las migraciones pendientes.
+        await alcance.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+        await alcance.ServiceProvider.GetRequiredService<InicializadorDatos>().EjecutarAsync();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogCritical(ex, "No se pudo inicializar la base de datos. Revise la cadena de conexión 'Ascojubo' y la configuración 'Semilla'.");
+    }
 }
 
 // ---------- Cultura: Costa Rica (fechas dd/MM/yyyy) ----------
